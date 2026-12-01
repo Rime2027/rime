@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片姓名标注工具</title>
+<meta name="description" content="纯前端图片姓名标注工具：在图片上框选区域并标注姓名，支持导出带标注的图片，无需上传，本地离线可用。">
+<link rel="canonical" href="https://xyos2.xyz/pages/page11.html">
+<style>
+  :root {
+    --border: #e2e6ec;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --primary: #2563eb;
+    --bg: #eef1f5;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans SC", sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── 顶部工具栏 ── */
+  #toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+  .spacer { flex: 1; }
+  button, .file-btn {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 12px;
+    border: 1px solid #d3d9e2;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover { background: #f3f6fa; }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  button.primary:hover { background: #1d4ed8; }
+  button.tool-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ── 状态条 ── */
+  #status {
+    padding: 5px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #fafbfc;
+    border-bottom: 1px solid var(--border);
+    min-height: 26px;
+  }
+
+  /* ── 主区域 ── */
+  main { flex: 1; display: flex; min-height: 0; }
+
+  #stageWrap {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 20px;
+    background:
+      radial-gradient(circle at 1px 1px, #d7dde6 1px, transparent 0) 0 0 / 18px 18px,
+      var(--bg);
+  }
+  #emptyHint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  #emptyHint .big { font-size: 46px; opacity: .5; }
+  #emptyHint .title { font-size: 16px; color: var(--text); }
+  #emptyHint .sub { font-size: 13px; }
+
+  #stage {
+    position: relative;
+    background: #fff;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, .16);
+    border-radius: 2px;
+  }
+  #bgImage {
+    display: none;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+    border-radius: 2px;
+  }
+
+  .label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: .14em .34em;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    border-radius: .22em;
+    -webkit-text-stroke-color: transparent;
+    paint-order: stroke fill;
+    z-index: 2;
+  }
+  .label.bg-bar { border-radius: .16em; }
+  .label.bg-chip { border-radius: .45em; }
+  .label.selected {
+    outline: 2px dashed var(--primary);
+    outline-offset: 3px;
+  }
+  .label.dragging {
+    opacity: .82;
+    cursor: grabbing;
+    z-index: 30;
+  }
+  #stageWrap.mode-point #stage { cursor: crosshair; }
+  #stageWrap.mode-sequence #stage { cursor: crosshair; }
+
+  /* ── 侧栏 ── */
+  aside {
+    width: 300px;
+    background: #fff;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .side-head .actions { display: flex; gap: 6px; }
+  .side-head button { padding: 3px 8px; font-size: 12px; }
+
+  #labelList {
+    list-style: none;
+    margin: 0;
+    padding: 0 10px 10px;
+    overflow: auto;
+    flex: 1;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+  }
+  .row:hover { background: #f6f8fb; }
+  .row.selected { background: #e8f0fe; }
+  .row .idx {
+    width: 20px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    flex: none;
+  }
+  .row input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 13px;
+    padding: 4px 7px;
+    border: 1px solid #d3d9e2;
+    border-radius: 5px;
+    background: #fff;
+  }
+  .row input:focus { outline: 2px solid #bfdbfe; border-color: var(--primary); }
+  .row .icon-btn {
+    flex: none;
+    padding: 2px 7px;
+    font-size: 12px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+  }
+  .row .icon-btn:hover { color: #dc2626; background: #fee2e2; }
+  .empty-tip { padding: 18px 14px; font-size: 12px; color: var(--muted); text-align: center; }
+
+  /* ── 样式面板 ── */
+  #stylePanel {
+    border-top: 1px solid var(--border);
+    padding: 12px 14px 14px;
+    display: grid;
+    gap: 9px;
+  }
+  #stylePanel h3 {
+    margin: 0;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  #styleScope {
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .field {
+    display: grid;
+    grid-template-columns: 64px 1fr 42px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .field input[type="range"] { width: 100%; margin: 0; accent-color: var(--primary); }
+  .field input[type="color"] {
+    width: 100%;
+    height: 26px;
+    padding: 0;
+    border: 1px solid #d3d9e2;
+    border-radius: 5px;
+    background: #fff;
+  }
+  .field select {
+    grid-column: 2 / 4;
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 6px;
+    border: 1px solid #d3d9e2;
+    border-radius: 5px;
+  }
+  .field .val { text-align: right; font-size: 11px; color: var(--text); }
+  .presets { display: flex; gap: 6px; margin-top: 2px; }
+  .presets button { flex: 1; font-size: 12px; padding: 5px 4px; }
+
+  .scope-toggle { display: flex; gap: 0; }
+  .scope-toggle button { flex: 1; font-size: 12px; padding: 5px 6px; border-radius: 0; }
+  .scope-toggle button:first-child { border-radius: 6px 0 0 6px; }
+  .scope-toggle button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+  .scope-toggle button.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    z-index: 1;
+  }
+  .panel-note {
+    margin: -2px 0 0;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  #stylePanel.disabled .field,
+  #stylePanel.disabled .presets { opacity: .45; pointer-events: none; }
+
+  /* ── 导出面板 ── */
+  #exportPanel {
+    border-top: 1px solid var(--border);
+    padding: 12px 14px 16px;
+    display: grid;
+    gap: 9px;
+  }
+  #exportPanel h3 { margin: 0; font-size: 13px; }
+  #exportPanel button.primary { width: 100%; padding: 8px 12px; }
+
+  /* ── 批量录入对话框 ── */
+  dialog {
+    border: none;
+    border-radius: 12px;
+    padding: 0;
+    width: min(520px, 92vw);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, .28);
+  }
+  dialog::backdrop { background: rgba(15, 23, 42, .42); }
+  .dlg-body { padding: 20px 22px 18px; }
+  .dlg-body h2 { margin: 0 0 6px; font-size: 17px; }
+  .dlg-body p.tip { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+  #batchText {
+    width: 100%;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 10px 12px;
+    border: 1px solid #d3d9e2;
+    border-radius: 8px;
+    resize: vertical;
+    min-height: 220px;
+  }
+  #batchText:focus { outline: 2px solid #bfdbfe; border-color: var(--primary); }
+  .pos-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 12px 0 4px;
+    font-size: 13px;
+  }
+  .pos-choices label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .dlg-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<header id="toolbar">
+  <button id="btnUpload" class="primary">上传图片</button>
+  <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" hidden>
+  <button id="btnBatch">批量添加姓名</button>
+  <button id="btnAddOne">+ 添加一个</button>
+  <span class="sep"></span>
+  <button id="btnModeDrag" class="tool-btn active" title="按住标签拖动到人旁边">拖动</button>
+  <button id="btnModePoint" class="tool-btn" title="点列表中的名字，再在图上点击落位">点选放置</button>
+  <button id="btnModeSeq" class="tool-btn" title="按 1→N 顺序，依次点击每个人旁边">连续放置</button>
+  <span class="sep"></span>
+  <button id="btnUndo" title="Ctrl+Z">撤销</button>
+  <button id="btnRedo" title="Ctrl+Y">重做</button>
+  <span class="spacer"></span>
+  <button id="btnExport" class="primary" title="按侧栏「导出」区的设置生成图片">导出 JPG</button>
+</header>
+
+<div id="status">先上传一张多人合照，再批量粘贴姓名。</div>
+
+<main>
+  <div id="stageWrap">
+    <div id="emptyHint">
+      <div class="big">🖼</div>
+      <div class="title">拖入图片，或点击此处选择</div>
+      <div class="sub">支持 JPG / PNG / WebP，图片只在本机处理，不会上传</div>
+    </div>
+    <div id="stage">
+      <img id="bgImage" alt="待标注图片">
+    </div>
+  </div>
+
+  <aside>
+    <div class="side-head">
+      <span>姓名列表 <span id="listCount"></span></span>
+      <span class="actions">
+        <button id="btnBatch2" class="primary">批量添加</button>
+        <button id="btnAddOne2">添加</button>
+        <button id="btnClearAll">清空</button>
+      </span>
+    </div>
+    <ul id="labelList"></ul>
+    <div id="stylePanel">
+      <h3>样式</h3>
+      <div class="scope-toggle" id="scopeToggle">
+        <button type="button" data-scope="global" class="active">全局样式</button>
+        <button type="button" data-scope="single">单个编辑</button>
+      </div>
+      <p class="panel-note" id="styleScope">作用于全部标签，并作为新标签默认值</p>
+      <label class="field">
+        <span>字号</span>
+        <input type="range" id="ctlFontRatio" min="15" max="80" step="1">
+        <span class="val" id="valFontRatio"></span>
+      </label>
+      <label class="field">
+        <span>文字色</span>
+        <input type="color" id="ctlColor">
+        <span class="val"></span>
+      </label>
+      <label class="field">
+        <span>描边色</span>
+        <input type="color" id="ctlStrokeColor">
+        <span class="val"></span>
+      </label>
+      <label class="field">
+        <span>描边宽</span>
+        <input type="range" id="ctlStroke" min="0" max="10" step="1">
+        <span class="val" id="valStroke"></span>
+      </label>
+      <label class="field">
+        <span>背景</span>
+        <select id="ctlBgMode">
+          <option value="none">无（仅描边）</option>
+          <option value="bar">半透明条</option>
+          <option value="chip">圆角名牌</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>背景色</span>
+        <input type="color" id="ctlBgColor">
+        <span class="val"></span>
+      </label>
+      <label class="field">
+        <span>背景透明</span>
+        <input type="range" id="ctlBgOpacity" min="0" max="100" step="1">
+        <span class="val" id="valBgOpacity"></span>
+      </label>
+      <div class="presets">
+        <button type="button" data-preset="orange">橙字白边</button>
+        <button type="button" data-preset="blue">蓝字白边</button>
+        <button type="button" data-preset="white">黑字白块</button>
+      </div>
+    </div>
+
+    <div id="exportPanel">
+      <h3>导出</h3>
+      <label class="field">
+        <span>格式</span>
+        <select id="expFormat">
+          <option value="image/jpeg" selected>JPG（推荐，文件小）</option>
+          <option value="image/webp">WebP（更小）</option>
+          <option value="image/png">PNG（无损，文件大）</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>画质</span>
+        <input type="range" id="expQuality" min="60" max="100" step="1" value="88">
+        <span class="val" id="valExpQuality">88%</span>
+      </label>
+      <label class="field">
+        <span>尺寸</span>
+        <select id="expSize">
+          <option value="0" selected>原图分辨率</option>
+          <option value="2560">长边 2560px</option>
+          <option value="1920">长边 1920px</option>
+          <option value="1280">长边 1280px</option>
+        </select>
+      </label>
+      <button type="button" id="btnExport2" class="primary">导出图片</button>
+      <p class="panel-note" id="exportHint">照片建议 JPG：体积约为 PNG 的 1/10，文字依然清晰。</p>
+    </div>
+  </aside>
+</main>
+
+<dialog id="batchDialog">
+  <form method="dialog" class="dlg-body">
+    <h2>批量添加姓名</h2>
+    <p class="tip">一行一个名字，可直接从表格 / 微信粘贴；也支持用逗号、顿号分隔。空行会自动忽略。</p>
+    <textarea id="batchText" placeholder="张三&#10;李四&#10;王五&#10;赵六&#10;……"></textarea>
+    <div class="pos-choices">
+      <span style="color:var(--muted)">初始位置：</span>
+      <label><input type="radio" name="initPos" value="left" checked> 左侧纵排</label>
+      <label><input type="radio" name="initPos" value="bottom"> 底部横排</label>
+      <label><input type="radio" name="initPos" value="top"> 顶部横排</label>
+      <label><input type="radio" name="initPos" value="around"> 四周散开</label>
+    </div>
+    <div class="dlg-actions">
+      <button value="cancel" type="submit">取消</button>
+      <button value="ok" type="submit" class="primary">确定添加</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+/* ============ 数据与工具 ============ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+const FONT_STACK = '"Microsoft YaHei","微软雅黑","PingFang SC","Noto Sans SC",sans-serif';
+
+const DEFAULT_STYLE = {
+  fontRatio: 0.035,
+  color: '#ffffff',
+  strokeColor: '#000000',
+  strokeRatio: 0.0035,
+  bgMode: 'none',
+  bgColor: '#000000',
+  bgOpacity: 0.55
+};
+
+const PRESETS = {
+  orange: { color: '#f97316', strokeColor: '#ffffff', strokeRatio: 0.0045, bgMode: 'none', bgColor: '#000000', bgOpacity: 0.55 },
+  blue:   { color: '#2563eb', strokeColor: '#ffffff', strokeRatio: 0.0045, bgMode: 'none', bgColor: '#000000', bgOpacity: 0.55 },
+  white:  { color: '#111827', strokeColor: '#111827', strokeRatio: 0, bgMode: 'chip', bgColor: '#ffffff', bgOpacity: 0.92 }
+};
+
+let uid = 0;
+const nextId = () => 'l' + (++uid);
+
+const state = {
+  img: null,
+  imgName: '',
+  naturalW: 0,
+  naturalH: 0,
+  labels: [],
+  defaults: Object.assign({}, DEFAULT_STYLE),
+  selectedId: null,
+  styleScope: 'global',   // global（全部标签）| single（仅选中）
+  mode: 'drag',          // drag | point | sequence
+  seqIndex: 0,
+  history: [],
+  future: []
+};
+
+function getLabel(id) {
+  return state.labels.find(l => l.id === id) || null;
+}
+function labelNode(id) {
+  return id ? $('#stage .label[data-id="' + id + '"]') : null;
+}
+function hexToRgba(hex, alpha) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+}
+function status(msg) {
+  $('#status').textContent = msg;
+}
+
+/* ============ 撤销 / 重做 ============ */
+function snapshot() {
+  return JSON.stringify({
+    labels: state.labels,
+    defaults: state.defaults,
+    selectedId: state.selectedId
+  });
+}
+let lastHistoryAt = 0;
+function pushHistory() {
+  lastHistoryAt = Date.now();
+  state.history.push(snapshot());
+  if (state.history.length > 50) state.history.shift();
+  state.future.length = 0;
+}
+// 连续调节（滑杆/取色）时按时间节流，避免一次拖动产生几十条撤销记录
+function pushHistorySoft() {
+  if (Date.now() - lastHistoryAt < 700) return;
+  pushHistory();
+}
+function restore(snap) {
+  const s = JSON.parse(snap);
+  state.labels = s.labels;
+  state.defaults = s.defaults;
+  state.selectedId = s.selectedId;
+  renderAll();
+}
+function undo() {
+  if (!state.history.length) return status('没有可撤销的操作');
+  state.future.push(snapshot());
+  restore(state.history.pop());
+  status('已撤销');
+}
+function redo() {
+  if (!state.future.length) return status('没有可重做的操作');
+  state.history.push(snapshot());
+  restore(state.future.pop());
+  status('已重做');
+}
+
+/* ============ 图片加载 ============ */
+function loadImageFile(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type)) return status('请选择图片文件（JPG / PNG / WebP）');
+  const reader = new FileReader();
+  reader.onload = () => loadImageUrl(reader.result, file.name);
+  reader.onerror = () => status('读取文件失败');
+  reader.readAsDataURL(file);
+}
+
+function loadImageUrl(url, name) {
+  const img = new Image();
+  img.onload = () => {
+    state.img = img;
+    state.imgName = name || '图片';
+    state.naturalW = img.naturalWidth;
+    state.naturalH = img.naturalHeight;
+    state.labels = [];
+    state.selectedId = null;
+    state.history = [];
+    state.future = [];
+    const bg = $('#bgImage');
+    bg.src = url;
+    bg.style.display = 'block';
+    $('#emptyHint').style.display = 'none';
+    layout();
+    renderAll();
+    status('已加载 ' + state.imgName + '（' + img.naturalWidth + '×' + img.naturalHeight + '）。点「批量添加姓名」粘贴名单。');
+  };
+  img.onerror = () => status('图片加载失败，请换一张');
+  img.src = url;
+}
+
+function layout() {
+  if (!state.img) return;
+  const wrap = $('#stageWrap');
+  const pad = 28;
+  const availW = Math.max(wrap.clientWidth - pad * 2, 40);
+  const availH = Math.max(wrap.clientHeight - pad * 2, 40);
+  const scale = Math.min(availW / state.naturalW, availH / state.naturalH);
+  $('#stage').style.width = Math.round(state.naturalW * scale) + 'px';
+  $('#stage').style.height = Math.round(state.naturalH * scale) + 'px';
+}
+
+/* ============ 标签数据操作 ============ */
+function parseNames(text) {
+  return String(text || '')
+    .split(/[\r\n]+/)
+    .flatMap(line => line.split(/[,，、;；]+/))
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+function initialPos(i, n, mode) {
+  const t = n <= 1 ? 0.5 : i / (n - 1);
+  if (mode === 'top') return { x: 0.12 + t * 0.76, y: 0.07 };
+  if (mode === 'bottom') return { x: 0.12 + t * 0.76, y: 0.93 };
+  if (mode === 'around') {
+    const pts = [
+      [0.14, 0.12], [0.5, 0.07], [0.86, 0.12], [0.93, 0.4],
+      [0.86, 0.72], [0.5, 0.9], [0.14, 0.72], [0.07, 0.4]
+    ];
+    const p = pts[i % pts.length];
+    return { x: p[0], y: p[1] };
+  }
+  return { x: 0.1, y: 0.16 + t * 0.68 };   // 默认：左侧纵排
+}
+
+function addLabels(names, initMode) {
+  if (!names.length) return status('没有解析到姓名，请检查内容');
+  pushHistory();
+  const n = names.length;
+  names.forEach((text, i) => {
+    const pos = initialPos(i, n, initMode || 'left');
+    state.labels.push(Object.assign({ id: nextId(), text: text }, pos, state.defaults));
+  });
+  renderAll();
+  status('已添加 ' + n + ' 个姓名标签，拖到对应人旁边即可。');
+}
+
+function addSingleLabel() {
+  if (!state.img) return status('请先上传图片');
+  pushHistory();
+  const n = state.labels.length;
+  const pos = initialPos(n % 8, 8, 'around');
+  const label = Object.assign({ id: nextId(), text: '姓名' }, pos, state.defaults);
+  state.labels.push(label);
+  state.selectedId = label.id;
+  renderAll();
+  const input = $('#labelList .row[data-id="' + label.id + '"] input');
+  if (input) { input.focus(); input.select(); }
+  status('已添加 1 个标签，输入名字后拖到目标位置。');
+}
+
+function removeLabel(id) {
+  const idx = state.labels.findIndex(l => l.id === id);
+  if (idx < 0) return;
+  pushHistory();
+  state.labels.splice(idx, 1);
+  if (state.selectedId === id) state.selectedId = null;
+  renderAll();
+  status('已删除 1 个标签');
+}
+
+function clearAllLabels() {
+  if (!state.labels.length) return;
+  pushHistory();
+  state.labels = [];
+  state.selectedId = null;
+  renderAll();
+  status('已清空全部标签');
+}
+
+function select(id) {
+  if (state.selectedId === id) return;
+  state.selectedId = id;
+  renderAll();
+}
+
+function clampCenter(label, fx, fy) {
+  const sw = $('#stage').clientWidth || 1;
+  const sh = $('#stage').clientHeight || 1;
+  const node = labelNode(label.id);
+  let halfW = (node ? node.offsetWidth / 2 : 30) / sw;
+  let halfH = (node ? node.offsetHeight / 2 : 14) / sh;
+  if (halfW >= 0.5) { halfW = 0; fx = 0.5; }
+  if (halfH >= 0.5) { halfH = 0; fy = 0.5; }
+  return {
+    x: Math.min(Math.max(fx, halfW), 1 - halfW),
+    y: Math.min(Math.max(fy, halfH), 1 - halfH)
+  };
+}
+
+function placeLabelAt(label, clientX, clientY) {
+  const rect = $('#stage').getBoundingClientRect();
+  const fx = (clientX - rect.left) / rect.width;
+  const fy = (clientY - rect.top) / rect.height;
+  pushHistory();
+  const c = clampCenter(label, fx, fy);
+  label.x = c.x;
+  label.y = c.y;
+  renderAll();
+}
+/* ============ 渲染 ============ */
+function renderAll() {
+  syncLabels();
+  syncList();
+  syncStylePanel();
+  updateModeUI();
+}
+
+function syncLabels() {
+  const stage = $('#stage');
+  $$('.label', stage).forEach(el => {
+    if (!getLabel(el.dataset.id)) el.remove();
+  });
+  const sw = stage.clientWidth || 1;
+  const sh = stage.clientHeight || 1;
+  state.labels.forEach(label => {
+    let el = labelNode(label.id);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'label';
+      el.dataset.id = label.id;
+      el.addEventListener('pointerdown', onLabelPointerDown);
+      el.addEventListener('dblclick', () => {
+        const input = $('#labelList .row[data-id="' + label.id + '"] input');
+        if (input) { input.focus(); input.select(); }
+      });
+      stage.append(el);
+    }
+    el.textContent = label.text;
+    el.style.left = (label.x * sw) + 'px';
+    el.style.top = (label.y * sh) + 'px';
+    el.style.fontSize = (label.fontRatio * sw) + 'px';
+    el.style.color = label.color;
+    el.style.webkitTextStrokeWidth = (label.strokeRatio * sw) + 'px';
+    el.style.webkitTextStrokeColor = label.strokeColor;
+    el.style.backgroundColor = label.bgMode === 'none'
+      ? 'transparent'
+      : hexToRgba(label.bgColor, label.bgOpacity);
+    el.classList.toggle('bg-bar', label.bgMode === 'bar');
+    el.classList.toggle('bg-chip', label.bgMode === 'chip');
+    el.classList.toggle('selected', label.id === state.selectedId);
+  });
+}
+
+function syncList() {
+  const ul = $('#labelList');
+  $$('.row', ul).forEach(row => {
+    if (!getLabel(row.dataset.id)) row.remove();
+  });
+  let tip = ul.querySelector('.empty-tip');
+  if (!state.labels.length) {
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.className = 'empty-tip';
+      tip.textContent = '还没有姓名。点「批量添加」一次粘贴整份名单。';
+      ul.append(tip);
+    }
+  } else if (tip) {
+    tip.remove();
+  }
+
+  state.labels.forEach((label, i) => {
+    let li = ul.querySelector('.row[data-id="' + label.id + '"]');
+    if (!li) {
+      li = createListRow(label.id);
+      ul.append(li);
+    }
+    const idxEl = li.querySelector('.idx');
+    if (idxEl) idxEl.textContent = i + 1;
+    const input = li.querySelector('input');
+    if (input && document.activeElement !== input) input.value = label.text;
+    li.classList.toggle('selected', label.id === state.selectedId);
+  });
+
+  // 仅在顺序变化时重排节点，避免打断正在输入的焦点
+  const curStr = $$('.row', ul).map(r => r.dataset.id).join(',');
+  const orderStr = state.labels.map(l => l.id).join(',');
+  if (curStr !== orderStr) {
+    state.labels.forEach(l => {
+      const row = ul.querySelector('.row[data-id="' + l.id + '"]');
+      if (row) ul.append(row);
+    });
+  }
+  $('#listCount').textContent = state.labels.length ? '(' + state.labels.length + ')' : '';
+}
+
+function createListRow(id) {
+  const li = document.createElement('li');
+  li.className = 'row';
+  li.dataset.id = id;
+
+  const idx = document.createElement('span');
+  idx.className = 'idx';
+
+  const input = document.createElement('input');
+  input.title = '修改姓名';
+  input.addEventListener('change', () => {
+    const label = getLabel(li.dataset.id);
+    if (!label) return;
+    pushHistory();
+    label.text = input.value;
+    syncLabels();
+    syncStylePanel();
+  });
+  input.addEventListener('focus', () => select(li.dataset.id));
+
+  const del = document.createElement('button');
+  del.className = 'icon-btn';
+  del.textContent = '✕';
+  del.title = '删除';
+  del.addEventListener('click', ev => {
+    ev.stopPropagation();
+    removeLabel(li.dataset.id);
+  });
+
+  li.addEventListener('click', () => select(li.dataset.id));
+  li.append(idx, input, del);
+  return li;
+}
+
+function currentStyleTarget() {
+  if (state.styleScope === 'single') return getLabel(state.selectedId) || state.defaults;
+  return state.defaults;
+}
+
+function syncStylePanel() {
+  const label = getLabel(state.selectedId);
+  const t = currentStyleTarget();
+  $('#ctlFontRatio').value = Math.round(t.fontRatio * 1000);
+  $('#valFontRatio').textContent = (t.fontRatio * 100).toFixed(1) + '%';
+  $('#ctlColor').value = t.color;
+  $('#ctlStrokeColor').value = t.strokeColor;
+  $('#ctlStroke').value = Math.round(t.strokeRatio * 1000);
+  $('#valStroke').textContent = (t.strokeRatio * 1000).toFixed(1);
+  $('#ctlBgMode').value = t.bgMode;
+  $('#ctlBgColor').value = t.bgColor;
+  $('#ctlBgOpacity').value = Math.round(t.bgOpacity * 100);
+  $('#valBgOpacity').textContent = Math.round(t.bgOpacity * 100) + '%';
+
+  $$('#scopeToggle button').forEach(b => {
+    b.classList.toggle('active', b.dataset.scope === state.styleScope);
+  });
+  const noneSelected = state.styleScope === 'single' && !label;
+  $('#stylePanel').classList.toggle('disabled', noneSelected);
+  $('#styleScope').textContent = noneSelected
+    ? '请先在列表中选中一个姓名'
+    : (state.styleScope === 'single'
+      ? '仅修改「' + label.text + '」，不影响其他标签'
+      : '作用于全部标签，并作为新标签默认值');
+}
+
+function applyStyle(patch, soft) {
+  if (soft) pushHistorySoft(); else pushHistory();
+  if (state.styleScope === 'single') {
+    const label = getLabel(state.selectedId);
+    if (!label) return status('请先选中一个姓名，或切换到「全局样式」');
+    Object.assign(label, patch);
+  } else {
+    Object.assign(state.defaults, patch);
+    state.labels.forEach(l => Object.assign(l, patch));
+  }
+  renderAll();
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  state.seqIndex = 0;
+  if (mode === 'sequence') {
+    if (!state.labels.length) {
+      state.mode = 'drag';
+      return status('请先添加姓名标签');
+    }
+    select(state.labels[0].id);
+    status('连续放置 1/' + state.labels.length + '：点击「' + state.labels[0].text + '」的位置');
+  } else if (mode === 'point') {
+    status('点选放置：在列表选中名字，然后在图上点击落位（Esc 退出）');
+  } else {
+    status('拖动模式：按住标签拖到人旁边；双击标签可改名');
+  }
+  updateModeUI();
+}
+
+function updateModeUI() {
+  $('#btnModeDrag').classList.toggle('active', state.mode === 'drag');
+  $('#btnModePoint').classList.toggle('active', state.mode === 'point');
+  $('#btnModeSeq').classList.toggle('active', state.mode === 'sequence');
+  $('#stageWrap').classList.toggle('mode-point', state.mode === 'point');
+  $('#stageWrap').classList.toggle('mode-sequence', state.mode === 'sequence');
+}
+
+/* ============ 拖动 ============ */
+function onLabelPointerDown(e) {
+  if (state.mode !== 'drag') return;      // 点选 / 连续放置模式下，点击穿透到画布
+  e.stopPropagation();
+  const el = e.currentTarget;
+  const label = getLabel(el.dataset.id);
+  if (!label) return;
+  select(label.id);
+  pushHistory();
+  el.setPointerCapture(e.pointerId);
+  el.classList.add('dragging');
+
+  const rect = $('#stage').getBoundingClientRect();
+  const grabDx = (e.clientX - rect.left) / rect.width - label.x;
+  const grabDy = (e.clientY - rect.top) / rect.height - label.y;
+
+  function move(ev) {
+    const r = $('#stage').getBoundingClientRect();
+    const fx = (ev.clientX - r.left) / r.width - grabDx;
+    const fy = (ev.clientY - r.top) / r.height - grabDy;
+    const c = clampCenter(label, fx, fy);
+    label.x = c.x;
+    label.y = c.y;
+    const sw = r.width, sh = r.height;
+    el.style.left = (label.x * sw) + 'px';
+    el.style.top = (label.y * sh) + 'px';
+  }
+  function up() {
+    el.classList.remove('dragging');
+    el.removeEventListener('pointermove', move);
+    el.removeEventListener('pointerup', up);
+    el.removeEventListener('pointercancel', up);
+    renderAll();
+  }
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+}
+
+/* ============ 导出 ============ */
+function drawLabelOnCanvas(ctx, label, W, H) {
+  const fontPx = label.fontRatio * W;
+  const cx = label.x * W;
+  const cy = label.y * H;
+
+  ctx.font = '600 ' + fontPx + 'px ' + FONT_STACK;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  if (label.bgMode !== 'none') {
+    const node = labelNode(label.id);
+    const sw = $('#stage').clientWidth || 0;
+    const sh = $('#stage').clientHeight || 0;
+    let w, h;
+    if (node && sw && sh) {
+      w = node.offsetWidth * (W / sw);
+      h = node.offsetHeight * (H / sh);
+    } else {
+      const tw = ctx.measureText(label.text).width;
+      w = tw + fontPx * 0.68;
+      h = fontPx * 1.56;
+    }
+    ctx.save();
+    ctx.globalAlpha = label.bgOpacity;
+    ctx.fillStyle = label.bgColor;
+    const x0 = cx - w / 2;
+    const y0 = cy - h / 2;
+    const r = label.bgMode === 'chip' ? Math.min(h, w) * 0.32 : fontPx * 0.12;
+    if (typeof ctx.roundRect === 'function') {
+      ctx.beginPath();
+      ctx.roundRect(x0, y0, w, h, r);
+      ctx.fill();
+    } else {
+      ctx.fillRect(x0, y0, w, h);
+    }
+    ctx.restore();
+  }
+
+  const strokePx = label.strokeRatio * W;
+  if (strokePx > 0) {
+    ctx.lineWidth = strokePx;
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    ctx.strokeStyle = label.strokeColor;
+    ctx.strokeText(label.text, cx, cy);
+  }
+  ctx.fillStyle = label.color;
+  ctx.fillText(label.text, cx, cy);
+}
+
+function fmtSize(bytes) {
+  return bytes >= 1024 * 1024
+    ? (bytes / 1024 / 1024).toFixed(1) + 'MB'
+    : Math.max(1, Math.round(bytes / 1024)) + 'KB';
+}
+
+function exportImage() {
+  if (!state.img) return status('请先上传图片');
+  const mime = $('#expFormat').value;
+  const quality = Number($('#expQuality').value) / 100;
+  const maxEdge = Number($('#expSize').value);
+
+  let W = state.naturalW;
+  let H = state.naturalH;
+  if (maxEdge > 0 && Math.max(W, H) > maxEdge) {
+    const k = maxEdge / Math.max(W, H);
+    W = Math.round(W * k);
+    H = Math.round(H * k);
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(state.img, 0, 0, W, H);
+  state.labels.forEach(label => {
+    if (String(label.text || '').trim()) drawLabelOnCanvas(ctx, label, W, H);
+  });
+
+  const extMap = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' };
+  const ext = extMap[mime] || 'png';
+  status('正在导出' + ext.toUpperCase() + '…');
+  canvas.toBlob(blob => {
+    if (!blob) return status('导出失败，请重试或换一种格式');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const base = (state.imgName || '图片').replace(/\.[^.]+$/, '');
+    const d = new Date();
+    const ymd = '' + d.getFullYear()
+      + String(d.getMonth() + 1).padStart(2, '0')
+      + String(d.getDate()).padStart(2, '0');
+    a.download = base + '_标注_' + ymd + '.' + ext;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    status('已导出 ' + a.download + '（' + W + '×' + H + '，' + fmtSize(blob.size) + '）');
+  }, mime, mime === 'image/png' ? undefined : quality);
+}
+
+/* ============ 事件绑定 ============ */
+function openBatchDialog() {
+  if (!state.img) return status('请先上传图片');
+  $('#batchText').value = '';
+  const dlg = $('#batchDialog');
+  dlg.showModal();
+  $('#batchText').focus();
+}
+
+function updateExportUI() {
+  const mime = $('#expFormat').value;
+  const isPng = mime === 'image/png';
+  $('#expQuality').disabled = isPng;
+  const name = mime === 'image/jpeg' ? 'JPG' : mime === 'image/webp' ? 'WebP' : 'PNG';
+  $('#btnExport').textContent = '导出 ' + name;
+  $('#exportHint').textContent = isPng
+    ? 'PNG 对照片几乎无损但体积很大（可能几十 MB），仅在需要最高质量时使用。'
+    : '照片建议 JPG：体积约为 PNG 的 1/10，文字依然清晰。';
+}
+
+function bindEvents() {
+  const fileInput = $('#fileInput');
+  $('#btnUpload').addEventListener('click', () => fileInput.click());
+  $('#emptyHint').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files[0]) loadImageFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+
+  // 整个窗口支持拖入图片
+  ['dragover', 'drop'].forEach(type => {
+    window.addEventListener(type, e => {
+      e.preventDefault();
+      if (type === 'drop') {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadImageFile(file);
+      }
+    });
+  });
+
+  // 批量录入（工具栏 + 列表区两个入口）
+  const dlg = $('#batchDialog');
+  $('#btnBatch').addEventListener('click', openBatchDialog);
+  $('#btnBatch2').addEventListener('click', openBatchDialog);
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue !== 'ok') return;
+    const mode = ($('input[name="initPos"]:checked') || {}).value || 'left';
+    addLabels(parseNames($('#batchText').value), mode);
+  });
+
+  $('#btnAddOne').addEventListener('click', addSingleLabel);
+  $('#btnAddOne2').addEventListener('click', addSingleLabel);
+  $('#btnClearAll').addEventListener('click', clearAllLabels);
+
+  $('#btnModeDrag').addEventListener('click', () => setMode('drag'));
+  $('#btnModePoint').addEventListener('click', () => setMode('point'));
+  $('#btnModeSeq').addEventListener('click', () => setMode('sequence'));
+
+  $('#btnUndo').addEventListener('click', undo);
+  $('#btnRedo').addEventListener('click', redo);
+  $('#btnExport').addEventListener('click', exportImage);
+  $('#btnExport2').addEventListener('click', exportImage);
+
+  // 导出设置
+  $('#expFormat').addEventListener('change', updateExportUI);
+  $('#expQuality').addEventListener('input', e => {
+    $('#valExpQuality').textContent = e.target.value + '%';
+  });
+
+  // 画布点击：点选放置 / 连续放置
+  $('#stageWrap').addEventListener('click', e => {
+    if (!state.img) return;
+    if (state.mode === 'point') {
+      const label = getLabel(state.selectedId);
+      if (!label) return status('请先在右侧列表选中一个名字');
+      placeLabelAt(label, e.clientX, e.clientY);
+      status('已放置「' + label.text + '」');
+    } else if (state.mode === 'sequence') {
+      const label = state.labels[state.seqIndex];
+      if (!label) return setMode('drag');
+      placeLabelAt(label, e.clientX, e.clientY);
+      state.seqIndex++;
+      if (state.seqIndex >= state.labels.length) {
+        setMode('drag');
+        status('连续放置完成，共 ' + state.labels.length + ' 个');
+      } else {
+        select(state.labels[state.seqIndex].id);
+        status('连续放置 ' + (state.seqIndex + 1) + '/' + state.labels.length
+          + '：点击「' + state.labels[state.seqIndex].text + '」的位置');
+      }
+    }
+  });
+
+  // 样式作用域：全局 / 单个
+  $$('#scopeToggle button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.styleScope = btn.dataset.scope;
+      syncStylePanel();
+      status(state.styleScope === 'single'
+        ? '单个编辑：改动只作用于选中的标签'
+        : '全局样式：改动作用于全部标签');
+    });
+  });
+
+  // 样式控件（滑杆/取色用软历史，拖动一次只记一步撤销）
+  $('#ctlFontRatio').addEventListener('input', e => {
+    applyStyle({ fontRatio: Number(e.target.value) / 1000 }, true);
+  });
+  $('#ctlColor').addEventListener('input', e => applyStyle({ color: e.target.value }, true));
+  $('#ctlStrokeColor').addEventListener('input', e => applyStyle({ strokeColor: e.target.value }, true));
+  $('#ctlStroke').addEventListener('input', e => {
+    applyStyle({ strokeRatio: Number(e.target.value) / 1000 }, true);
+  });
+  $('#ctlBgMode').addEventListener('change', e => applyStyle({ bgMode: e.target.value }));
+  $('#ctlBgColor').addEventListener('input', e => applyStyle({ bgColor: e.target.value }, true));
+  $('#ctlBgOpacity').addEventListener('input', e => {
+    applyStyle({ bgOpacity: Number(e.target.value) / 100 }, true);
+  });
+
+  $$('.presets button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyStyle(Object.assign({}, PRESETS[btn.dataset.preset]));
+      status((state.styleScope === 'single' ? '已对选中标签' : '已对全部标签') + '应用样式：' + btn.textContent);
+    });
+  });
+
+  // 键盘
+  window.addEventListener('keydown', e => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    const key = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && key === 'z') {
+      e.preventDefault();
+      e.shiftKey ? redo() : undo();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && key === 'y') {
+      e.preventDefault();
+      redo();
+      return;
+    }
+    if (e.key === 'Escape') {
+      setMode('drag');
+      return;
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (state.selectedId) {
+        e.preventDefault();
+        removeLabel(state.selectedId);
+      }
+      return;
+    }
+    const arrows = {
+      ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+      ArrowUp: [0, -1], ArrowDown: [0, 1]
+    };
+    if (arrows[e.key] && state.selectedId) {
+      e.preventDefault();
+      const label = getLabel(state.selectedId);
+      if (!label) return;
+      const stepX = (e.shiftKey ? 10 : 1) / ($('#stage').clientWidth || 1);
+      const stepY = (e.shiftKey ? 10 : 1) / ($('#stage').clientHeight || 1);
+      pushHistory();
+      const c = clampCenter(label,
+        label.x + arrows[e.key][0] * stepX,
+        label.y + arrows[e.key][1] * stepY);
+      label.x = c.x;
+      label.y = c.y;
+      renderAll();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    layout();
+    syncLabels();
+  });
+}
+
+bindEvents();
+updateExportUI();
+renderAll();
+</script>
+</body>
+</html>

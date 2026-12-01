@@ -241,8 +241,8 @@ test('首页作品卡片必须是可抓取的语义化链接', () => {
   const cards = [...grid[1].matchAll(/<a\b[^>]*class="work-card"[^>]*>/g)];
   assert.equal(cards.length, 12, `作品卡片应为 12 个语义化 <a>，实际 ${cards.length} 个`);
 
-  const bad = cards.filter((m) => !/href="https?:\/\//.test(m[0]));
-  assert.deepEqual(bad.map((m) => m[0]), [], '存在没有合法 http(s) href 的作品卡片');
+  const bad = cards.filter((m) => !/href="(https?:\/\/|pages\/[\w-]+\.html)/.test(m[0]));
+  assert.deepEqual(bad.map((m) => m[0]), [], '存在没有合法 href（http(s) 或站内页面）的作品卡片');
 
   assert.doesNotMatch(
     html,
