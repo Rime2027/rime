@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>图片姓名标注工具</title>
-<meta name="description" content="纯前端图片姓名标注工具：在图片上框选区域并标注姓名，支持导出带标注的图片，无需上传，本地离线可用。">
-<link rel="canonical" href="https://xyos2.xyz/pages/page11.html">
 <style>
   :root {
     --border: #e2e6ec;
@@ -220,8 +218,7 @@
 
   /* ── 样式面板 ── */
   #stylePanel {
-    border-top: 1px solid var(--border);
-    padding: 12px 14px 14px;
+    padding: 0 14px 14px;
     display: grid;
     gap: 9px;
   }
@@ -267,6 +264,33 @@
   .presets { display: flex; gap: 6px; margin-top: 2px; }
   .presets button { flex: 1; font-size: 12px; padding: 5px 4px; }
 
+  /* ── 可折叠面板（桌面端隐藏标题，始终展开） ── */
+  .side-panel { border-top: 1px solid var(--border); }
+  .side-panel > summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .side-panel > summary::-webkit-details-marker { display: none; }
+  .side-panel > summary::after {
+    content: "▾";
+    color: var(--muted);
+    font-size: 11px;
+    transition: transform .15s ease;
+  }
+  .side-panel[open] > summary::after { transform: rotate(180deg); }
+  @media (min-width: 769px) {
+    .side-panel > summary { display: none; }
+    .side-panel { border-top: none; }
+  }
+
   .scope-toggle { display: flex; gap: 0; }
   .scope-toggle button { flex: 1; font-size: 12px; padding: 5px 6px; border-radius: 0; }
   .scope-toggle button:first-child { border-radius: 6px 0 0 6px; }
@@ -288,8 +312,7 @@
 
   /* ── 导出面板 ── */
   #exportPanel {
-    border-top: 1px solid var(--border);
-    padding: 12px 14px 16px;
+    padding: 0 14px 16px;
     display: grid;
     gap: 9px;
   }
@@ -333,6 +356,197 @@
     justify-content: flex-end;
     gap: 8px;
     margin-top: 16px;
+  }
+
+  /* ============ 移动端（≤768px，对齐相册「插入文字」的布局） ============ */
+  @media (max-width: 768px) {
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    /* 顶栏：横向滚动、加大触控目标 */
+    #toolbar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 8px 10px;
+      gap: 6px;
+    }
+    #toolbar::-webkit-scrollbar { display: none; }
+    #toolbar .sep { display: none; }
+    #toolbar button {
+      flex: 0 0 auto;
+      padding: 9px 12px;
+      min-height: 40px;
+      touch-action: manipulation;
+    }
+    /* 列表区已有「添加」入口，顶栏去掉重复项 */
+    #btnAddOne { display: none; }
+
+    #status {
+      padding: 4px 12px;
+      min-height: 22px;
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 画布占主屏，工具沉底 */
+    main { flex-direction: column; }
+    #stageWrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px;
+    }
+    #emptyHint .big { font-size: 38px; }
+    #emptyHint .title { font-size: 15px; }
+    #emptyHint .sub { font-size: 12px; padding: 0 16px; text-align: center; }
+
+    aside {
+      width: 100%;
+      flex: 0 0 auto;
+      max-height: 46vh;
+      border-left: none;
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+      overscroll-behavior: contain;
+    }
+
+    .side-head { padding: 10px 12px 6px; }
+    .side-head button {
+      padding: 8px 11px;
+      min-height: 38px;
+      font-size: 13px;
+      touch-action: manipulation;
+    }
+
+    /* 姓名列表 → 横向 chips，点选/改名/删除都在 chip 上 */
+    #labelList {
+      display: flex;
+      flex-direction: row;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      gap: 8px;
+      padding: 4px 12px 12px;
+    }
+    #labelList .empty-tip {
+      flex: 1;
+      white-space: nowrap;
+      padding: 10px 4px;
+    }
+    .row {
+      flex: 0 0 auto;
+      margin: 0;
+      padding: 7px 9px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+    }
+    .row.selected {
+      background: #e8f0fe;
+      border-color: var(--primary);
+    }
+    .row .idx { width: 16px; font-size: 10px; }
+    .row input {
+      width: 88px;
+      font-size: 16px;          /* ≥16px 避免 iOS 聚焦自动放大 */
+      padding: 6px 8px;
+      border: none;
+      background: transparent;
+      border-radius: 999px;
+    }
+    .row input:focus {
+      outline: none;
+      background: #fff;
+      box-shadow: 0 0 0 2px #bfdbfe;
+    }
+    .row .icon-btn {
+      padding: 4px 8px;
+      font-size: 13px;
+    }
+
+    /* 样式 / 导出：可折叠，触控友好 */
+    .side-panel > summary {
+      padding: 13px 14px;
+      font-size: 14px;
+      min-height: 46px;
+    }
+    .side-panel > summary::after { content: "展开 ▾"; font-size: 12px; font-weight: 400; }
+    .side-panel[open] > summary::after { content: "收起 ▴"; transform: none; }
+    #stylePanel h3, #exportPanel h3 { display: none; }
+    #stylePanel, #exportPanel {
+      padding: 4px 14px 16px;
+      gap: 12px;
+    }
+    .field {
+      grid-template-columns: 60px 1fr 46px;
+      gap: 10px;
+    }
+    .field input[type="range"] {
+      height: 30px;
+      touch-action: pan-x;
+    }
+    .field input[type="color"] { height: 34px; }
+    .field select {
+      padding: 9px 8px;
+      font-size: 14px;
+      min-height: 40px;
+    }
+    .scope-toggle button {
+      padding: 10px 8px;
+      min-height: 42px;
+      font-size: 13px;
+    }
+    .presets button {
+      padding: 11px 6px;
+      min-height: 42px;
+      font-size: 13px;
+    }
+    #exportPanel button.primary {
+      padding: 12px;
+      min-height: 46px;
+      font-size: 15px;
+    }
+
+    /* 批量录入对话框近全屏 */
+    dialog {
+      width: calc(100vw - 20px);
+      max-height: 88vh;
+    }
+    .dlg-body { padding: 18px 16px 16px; }
+    .dlg-body h2 { font-size: 16px; }
+    #batchText {
+      min-height: 34vh;
+      font-size: 16px;
+    }
+    .pos-choices {
+      gap: 10px 14px;
+      font-size: 13px;
+    }
+    .pos-choices label { min-height: 32px; }
+    .dlg-actions button {
+      padding: 12px 20px;
+      min-height: 46px;
+      font-size: 15px;
+    }
+
+    /* 标签触控：按下即可拖，不触发系统点选/缩放 */
+    .label {
+      touch-action: none;
+      -webkit-touch-callout: none;
+      padding: .22em .5em;
+    }
+  }
+
+  /* 超小屏（≤380px）再收紧一档 */
+  @media (max-width: 380px) {
+    #toolbar button { padding: 8px 9px; font-size: 12px; }
+    .row input { width: 74px; }
+    .presets button { font-size: 12px; }
   }
 </style>
 </head>
@@ -378,7 +592,9 @@
       </span>
     </div>
     <ul id="labelList"></ul>
-    <div id="stylePanel">
+    <details class="side-panel" id="stylePanelWrap" open>
+      <summary>样式</summary>
+      <div id="stylePanel">
       <h3>样式</h3>
       <div class="scope-toggle" id="scopeToggle">
         <button type="button" data-scope="global" class="active">全局样式</button>
@@ -428,9 +644,12 @@
         <button type="button" data-preset="blue">蓝字白边</button>
         <button type="button" data-preset="white">黑字白块</button>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div id="exportPanel">
+    <details class="side-panel" id="exportPanelWrap" open>
+      <summary>导出</summary>
+      <div id="exportPanel">
       <h3>导出</h3>
       <label class="field">
         <span>格式</span>
@@ -456,7 +675,8 @@
       </label>
       <button type="button" id="btnExport2" class="primary">导出图片</button>
       <p class="panel-note" id="exportHint">照片建议 JPG：体积约为 PNG 的 1/10，文字依然清晰。</p>
-    </div>
+      </div>
+    </details>
   </aside>
 </main>
 
@@ -545,11 +765,14 @@ function snapshot() {
   });
 }
 let lastHistoryAt = 0;
-function pushHistory() {
+function pushSnapshot(snap) {
   lastHistoryAt = Date.now();
-  state.history.push(snapshot());
+  state.history.push(snap);
   if (state.history.length > 50) state.history.shift();
   state.future.length = 0;
+}
+function pushHistory() {
+  pushSnapshot(snapshot());
 }
 // 连续调节（滑杆/取色）时按时间节流，避免一次拖动产生几十条撤销记录
 function pushHistorySoft() {
@@ -917,7 +1140,8 @@ function onLabelPointerDown(e) {
   const label = getLabel(el.dataset.id);
   if (!label) return;
   select(label.id);
-  pushHistory();
+  const preSnap = snapshot();     // 拖动前状态；真正移动过才写入撤销历史
+  let moved = false;
   el.setPointerCapture(e.pointerId);
   el.classList.add('dragging');
 
@@ -930,6 +1154,7 @@ function onLabelPointerDown(e) {
     const fx = (ev.clientX - r.left) / r.width - grabDx;
     const fy = (ev.clientY - r.top) / r.height - grabDy;
     const c = clampCenter(label, fx, fy);
+    if (c.x !== label.x || c.y !== label.y) moved = true;
     label.x = c.x;
     label.y = c.y;
     const sw = r.width, sh = r.height;
@@ -941,6 +1166,7 @@ function onLabelPointerDown(e) {
     el.removeEventListener('pointermove', move);
     el.removeEventListener('pointerup', up);
     el.removeEventListener('pointercancel', up);
+    if (moved) pushSnapshot(preSnap);
     renderAll();
   }
   el.addEventListener('pointermove', move);
@@ -1229,6 +1455,11 @@ function bindEvents() {
 
 bindEvents();
 updateExportUI();
+// 手机上样式/导出面板默认收起，把屏幕留给图片
+if (window.matchMedia('(max-width: 768px)').matches) {
+  $('#stylePanelWrap').open = false;
+  $('#exportPanelWrap').open = false;
+}
 renderAll();
 </script>
 </body>
