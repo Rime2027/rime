@@ -6,11 +6,17 @@
 <title>图片姓名标注工具</title>
 <style>
   :root {
-    --border: #e2e6ec;
-    --text: #1f2937;
-    --muted: #6b7280;
+    --bg: #f2f4f7;
+    --panel: #ffffff;
+    --border: #e4e8ee;
+    --text: #1f2329;
+    --muted: #667085;
     --primary: #2563eb;
-    --bg: #eef1f5;
+    --primary-hover: #1d4ed8;
+    --hover: #f2f5f9;
+    --fb-bg: #2b2f36;
+    --fb-fg: #e8eaed;
+    --fb-hover: #3a3f47;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -24,13 +30,13 @@
     overflow: hidden;
   }
 
-  /* ── 顶部工具栏 ── */
+  /* ── 顶部工具栏（扁平） ── */
   #toolbar {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 10px 14px;
-    background: #fff;
+    background: var(--panel);
     border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
   }
@@ -39,22 +45,22 @@
   button, .file-btn {
     font: inherit;
     font-size: 13px;
-    padding: 6px 12px;
-    border: 1px solid #d3d9e2;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
     border-radius: 6px;
     background: #fff;
     color: var(--text);
     cursor: pointer;
     white-space: nowrap;
   }
-  button:hover { background: #f3f6fa; }
-  button:active { transform: translateY(1px); }
+  button:hover { background: var(--hover); }
+  button:active { background: #e8edf4; }
   button.primary {
     background: var(--primary);
     border-color: var(--primary);
     color: #fff;
   }
-  button.primary:hover { background: #1d4ed8; }
+  button.primary:hover { background: var(--primary-hover); }
   button.tool-btn.active {
     background: var(--primary);
     border-color: var(--primary);
@@ -64,12 +70,12 @@
 
   /* ── 状态条 ── */
   #status {
-    padding: 5px 14px;
+    padding: 6px 14px;
     font-size: 12px;
     color: var(--muted);
-    background: #fafbfc;
+    background: var(--panel);
     border-bottom: 1px solid var(--border);
-    min-height: 26px;
+    min-height: 28px;
   }
 
   /* ── 主区域 ── */
@@ -83,9 +89,7 @@
     justify-content: center;
     position: relative;
     padding: 20px;
-    background:
-      radial-gradient(circle at 1px 1px, #d7dde6 1px, transparent 0) 0 0 / 18px 18px,
-      var(--bg);
+    background: var(--bg);
   }
   #emptyHint {
     position: absolute;
@@ -106,8 +110,7 @@
   #stage {
     position: relative;
     background: #fff;
-    box-shadow: 0 6px 24px rgba(15, 23, 42, .16);
-    border-radius: 2px;
+    border: 1px solid var(--border);
   }
   #bgImage {
     display: none;
@@ -116,14 +119,13 @@
     user-select: none;
     -webkit-user-drag: none;
     pointer-events: none;
-    border-radius: 2px;
   }
 
   .label {
     position: absolute;
     transform: translate(-50%, -50%);
     white-space: nowrap;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.2;
     padding: .14em .34em;
     cursor: grab;
@@ -149,10 +151,155 @@
   #stageWrap.mode-point #stage { cursor: crosshair; }
   #stageWrap.mode-sequence #stage { cursor: crosshair; }
 
+  /* ── 样式浮动条（图片上方，与整体一致的浅色扁平） ── */
+  #floatBar {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: calc(100% - 24px);
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, .96);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, .10);
+  }
+  #floatBar[hidden] { display: none; }
+  #floatBar.disabled .fb-btn { opacity: .4; pointer-events: none; }
+  .fb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .fb-btn:hover { background: var(--hover); }
+  .fb-btn.active { background: var(--primary); color: #fff; }
+  .fb-btn .chev { font-size: 9px; color: var(--muted); }
+  .fb-btn.active .chev { color: rgba(255, 255, 255, .8); }
+  .fb-btn .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, .18);
+    background: #fff;
+  }
+  .fb-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; flex: none; }
+  .fb-scope {
+    display: flex;
+    background: var(--hover);
+    border-radius: 6px;
+    padding: 2px;
+    flex: none;
+  }
+  .fb-scope button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .fb-scope button:hover { color: var(--text); }
+  .fb-scope button.active { background: var(--primary); color: #fff; }
+
+  .fb-pop-wrap { position: relative; flex: none; }
+  .fb-pop {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 168px;
+    background: #fff;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    display: none;
+    z-index: 60;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .14);
+  }
+  .fb-pop.right { left: auto; right: 0; }
+  .fb-pop.open { display: block; }
+  .pop-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+  .pop-item:hover { background: var(--hover); }
+  .pop-item.active { background: #e8f0fe; color: var(--primary); }
+  .pop-item .tick { margin-left: auto; opacity: 0; }
+  .pop-item.active .tick { opacity: 1; }
+  .fb-swatches {
+    display: grid;
+    grid-template-columns: repeat(6, 26px);
+    gap: 6px;
+    padding: 2px;
+  }
+  .fb-swatches button {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 0, 0, .12);
+    cursor: pointer;
+  }
+  .fb-swatches button:hover { transform: scale(1.08); }
+  .fb-swatches button.active {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+  .fb-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 4px 3px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .fb-row input[type="range"] { flex: 1; accent-color: var(--primary); margin: 0; }
+  .fb-row input[type="color"] {
+    width: 34px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .fb-row .val { width: 34px; text-align: right; color: var(--text); }
+  .pop-title {
+    padding: 4px 6px 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
   /* ── 侧栏 ── */
   aside {
     width: 300px;
-    background: #fff;
+    background: var(--panel);
     border-left: 1px solid var(--border);
     display: flex;
     flex-direction: column;
@@ -168,7 +315,7 @@
     font-weight: 600;
   }
   .side-head .actions { display: flex; gap: 6px; }
-  .side-head button { padding: 3px 8px; font-size: 12px; }
+  .side-head button { padding: 4px 9px; font-size: 12px; }
 
   #labelList {
     list-style: none;
@@ -176,22 +323,41 @@
     padding: 0 10px 10px;
     overflow: auto;
     flex: 1;
+    min-height: 120px;
   }
   .row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 6px;
-    border-radius: 6px;
-    margin-bottom: 4px;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    background: #fff;
   }
-  .row:hover { background: #f6f8fb; }
-  .row.selected { background: #e8f0fe; }
+  .row:hover { background: var(--hover); }
+  .row.selected {
+    background: #eef4ff;
+    border-color: var(--primary);
+  }
   .row .idx {
-    width: 20px;
-    text-align: center;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 11px;
     color: var(--muted);
+    background: var(--hover);
+    border-radius: 6px;
+    flex: none;
+  }
+  .row.selected .idx { background: var(--primary); color: #fff; }
+  .row .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, .15);
     flex: none;
   }
   .row input {
@@ -199,12 +365,11 @@
     min-width: 0;
     font: inherit;
     font-size: 13px;
-    padding: 4px 7px;
-    border: 1px solid #d3d9e2;
-    border-radius: 5px;
-    background: #fff;
+    padding: 3px 2px;
+    border: none;
+    background: transparent;
   }
-  .row input:focus { outline: 2px solid #bfdbfe; border-color: var(--primary); }
+  .row input:focus { outline: none; }
   .row .icon-btn {
     flex: none;
     padding: 2px 7px;
@@ -212,29 +377,47 @@
     border: none;
     background: transparent;
     color: var(--muted);
+    border-radius: 5px;
   }
   .row .icon-btn:hover { color: #dc2626; background: #fee2e2; }
-  .empty-tip { padding: 18px 14px; font-size: 12px; color: var(--muted); text-align: center; }
+  .empty-tip { padding: 24px 14px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.7; }
 
-  /* ── 样式面板 ── */
-  #stylePanel {
-    padding: 0 14px 14px;
+  /* ── 导出弹窗 ── */
+  .exp-fmt {
     display: grid;
-    gap: 9px;
-  }
-  #stylePanel h3 {
-    margin: 0;
-    font-size: 13px;
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
+    margin: 10px 0 12px;
   }
-  #styleScope {
-    font-weight: 400;
-    font-size: 11px;
+  .exp-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .exp-card:hover { background: var(--hover); }
+  .exp-card:has(input:checked) {
+    border-color: var(--primary);
+    background: #eef4ff;
+  }
+  .exp-card input { margin: 0; accent-color: var(--primary); }
+  .exp-card .exp-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .exp-card .exp-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .exp-file {
+    margin: 4px 0 0;
+    padding: 8px 10px;
+    background: var(--hover);
+    border-radius: 6px;
+    font-size: 12px;
     color: var(--muted);
+    word-break: break-all;
   }
+  .exp-file b { color: var(--text); font-weight: 600; }
   .field {
     display: grid;
     grid-template-columns: 64px 1fr 42px;
@@ -244,90 +427,32 @@
     color: var(--muted);
   }
   .field input[type="range"] { width: 100%; margin: 0; accent-color: var(--primary); }
-  .field input[type="color"] {
-    width: 100%;
-    height: 26px;
-    padding: 0;
-    border: 1px solid #d3d9e2;
-    border-radius: 5px;
-    background: #fff;
-  }
   .field select {
     grid-column: 2 / 4;
     font: inherit;
     font-size: 12px;
-    padding: 4px 6px;
-    border: 1px solid #d3d9e2;
+    padding: 5px 6px;
+    border: 1px solid var(--border);
     border-radius: 5px;
+    background: #fff;
   }
   .field .val { text-align: right; font-size: 11px; color: var(--text); }
-  .presets { display: flex; gap: 6px; margin-top: 2px; }
-  .presets button { flex: 1; font-size: 12px; padding: 5px 4px; }
-
-  /* ── 可折叠面板（桌面端隐藏标题，始终展开） ── */
-  .side-panel { border-top: 1px solid var(--border); }
-  .side-panel > summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 11px 14px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .side-panel > summary::-webkit-details-marker { display: none; }
-  .side-panel > summary::after {
-    content: "▾";
-    color: var(--muted);
-    font-size: 11px;
-    transition: transform .15s ease;
-  }
-  .side-panel[open] > summary::after { transform: rotate(180deg); }
-  @media (min-width: 769px) {
-    .side-panel > summary { display: none; }
-    .side-panel { border-top: none; }
-  }
-
-  .scope-toggle { display: flex; gap: 0; }
-  .scope-toggle button { flex: 1; font-size: 12px; padding: 5px 6px; border-radius: 0; }
-  .scope-toggle button:first-child { border-radius: 6px 0 0 6px; }
-  .scope-toggle button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
-  .scope-toggle button.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #fff;
-    z-index: 1;
-  }
   .panel-note {
-    margin: -2px 0 0;
+    margin: 8px 0 0;
     font-size: 11px;
     color: var(--muted);
     line-height: 1.5;
   }
-  #stylePanel.disabled .field,
-  #stylePanel.disabled .presets { opacity: .45; pointer-events: none; }
-
-  /* ── 导出面板 ── */
-  #exportPanel {
-    padding: 0 14px 16px;
-    display: grid;
-    gap: 9px;
-  }
-  #exportPanel h3 { margin: 0; font-size: 13px; }
-  #exportPanel button.primary { width: 100%; padding: 8px 12px; }
 
   /* ── 批量录入对话框 ── */
   dialog {
-    border: none;
+    border: 1px solid var(--border);
     border-radius: 12px;
     padding: 0;
     width: min(520px, 92vw);
-    box-shadow: 0 24px 60px rgba(15, 23, 42, .28);
+    box-shadow: 0 12px 40px rgba(15, 23, 42, .16);
   }
-  dialog::backdrop { background: rgba(15, 23, 42, .42); }
+  dialog::backdrop { background: rgba(15, 23, 42, .38); }
   .dlg-body { padding: 20px 22px 18px; }
   .dlg-body h2 { margin: 0 0 6px; font-size: 17px; }
   .dlg-body p.tip { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
@@ -337,7 +462,7 @@
     font-size: 14px;
     line-height: 1.6;
     padding: 10px 12px;
-    border: 1px solid #d3d9e2;
+    border: 1px solid var(--border);
     border-radius: 8px;
     resize: vertical;
     min-height: 220px;
@@ -358,14 +483,12 @@
     margin-top: 16px;
   }
 
-  /* ============ 移动端（≤768px，对齐相册「插入文字」的布局） ============ */
+  /* ============ 移动端（≤768px） ============ */
   @media (max-width: 768px) {
     body {
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior: none;
     }
-
-    /* 顶栏：横向滚动、加大触控目标 */
     #toolbar {
       flex-wrap: nowrap;
       overflow-x: auto;
@@ -382,8 +505,6 @@
       min-height: 40px;
       touch-action: manipulation;
     }
-    /* 列表区已有「添加」入口，顶栏去掉重复项 */
-    #btnAddOne { display: none; }
 
     #status {
       padding: 4px 12px;
@@ -394,7 +515,6 @@
       text-overflow: ellipsis;
     }
 
-    /* 画布占主屏，工具沉底 */
     main { flex-direction: column; }
     #stageWrap {
       flex: 1;
@@ -405,16 +525,35 @@
     #emptyHint .title { font-size: 15px; }
     #emptyHint .sub { font-size: 12px; padding: 0 16px; text-align: center; }
 
+    /* 浮动条：通栏贴图片顶部，横向滚动 */
+    #floatBar {
+      left: 8px;
+      right: 8px;
+      transform: none;
+      max-width: none;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    #floatBar::-webkit-scrollbar { display: none; }
+    .fb-btn { height: 38px; padding: 0 11px; }
+    .fb-pop {
+      position: fixed;
+      top: auto;
+      left: 12px !important;
+      right: 12px !important;
+      min-width: 0;
+    }
+
     aside {
       width: 100%;
       flex: 0 0 auto;
-      max-height: 46vh;
+      max-height: 42vh;
       border-left: none;
       border-top: 1px solid var(--border);
       padding-bottom: env(safe-area-inset-bottom, 0);
       overscroll-behavior: contain;
     }
-
     .side-head { padding: 10px 12px 6px; }
     .side-head button {
       padding: 8px 11px;
@@ -422,8 +561,6 @@
       font-size: 13px;
       touch-action: manipulation;
     }
-
-    /* 姓名列表 → 横向 chips，点选/改名/删除都在 chip 上 */
     #labelList {
       display: flex;
       flex-direction: row;
@@ -442,8 +579,8 @@
       flex: 0 0 auto;
       margin: 0;
       padding: 7px 9px;
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
+      background: var(--hover);
+      border: 1px solid var(--border);
       border-radius: 999px;
     }
     .row.selected {
@@ -453,7 +590,7 @@
     .row .idx { width: 16px; font-size: 10px; }
     .row input {
       width: 88px;
-      font-size: 16px;          /* ≥16px 避免 iOS 聚焦自动放大 */
+      font-size: 16px;
       padding: 6px 8px;
       border: none;
       background: transparent;
@@ -464,69 +601,27 @@
       background: #fff;
       box-shadow: 0 0 0 2px #bfdbfe;
     }
-    .row .icon-btn {
-      padding: 4px 8px;
-      font-size: 13px;
-    }
+    .row .icon-btn { padding: 4px 8px; font-size: 13px; }
 
-    /* 样式 / 导出：可折叠，触控友好 */
-    .side-panel > summary {
-      padding: 13px 14px;
-      font-size: 14px;
-      min-height: 46px;
-    }
-    .side-panel > summary::after { content: "展开 ▾"; font-size: 12px; font-weight: 400; }
-    .side-panel[open] > summary::after { content: "收起 ▴"; transform: none; }
-    #stylePanel h3, #exportPanel h3 { display: none; }
-    #stylePanel, #exportPanel {
-      padding: 4px 14px 16px;
-      gap: 12px;
-    }
+    .exp-fmt { gap: 6px; margin: 8px 0 10px; }
+    .exp-card { padding: 8px 8px; }
+    .exp-card .exp-name { font-size: 12px; }
+    .exp-card .exp-desc { display: none; }
     .field {
       grid-template-columns: 60px 1fr 46px;
       gap: 10px;
     }
-    .field input[type="range"] {
-      height: 30px;
-      touch-action: pan-x;
-    }
-    .field input[type="color"] { height: 34px; }
-    .field select {
-      padding: 9px 8px;
-      font-size: 14px;
-      min-height: 40px;
-    }
-    .scope-toggle button {
-      padding: 10px 8px;
-      min-height: 42px;
-      font-size: 13px;
-    }
-    .presets button {
-      padding: 11px 6px;
-      min-height: 42px;
-      font-size: 13px;
-    }
-    #exportPanel button.primary {
-      padding: 12px;
-      min-height: 46px;
-      font-size: 15px;
-    }
+    .field input[type="range"] { height: 30px; touch-action: pan-x; }
+    .field select { padding: 9px 8px; font-size: 14px; min-height: 40px; }
 
-    /* 批量录入对话框近全屏 */
     dialog {
       width: calc(100vw - 20px);
       max-height: 88vh;
     }
     .dlg-body { padding: 18px 16px 16px; }
     .dlg-body h2 { font-size: 16px; }
-    #batchText {
-      min-height: 34vh;
-      font-size: 16px;
-    }
-    .pos-choices {
-      gap: 10px 14px;
-      font-size: 13px;
-    }
+    #batchText { min-height: 34vh; font-size: 16px; }
+    .pos-choices { gap: 10px 14px; font-size: 13px; }
     .pos-choices label { min-height: 32px; }
     .dlg-actions button {
       padding: 12px 20px;
@@ -534,7 +629,6 @@
       font-size: 15px;
     }
 
-    /* 标签触控：按下即可拖，不触发系统点选/缩放 */
     .label {
       touch-action: none;
       -webkit-touch-callout: none;
@@ -542,11 +636,9 @@
     }
   }
 
-  /* 超小屏（≤380px）再收紧一档 */
   @media (max-width: 380px) {
     #toolbar button { padding: 8px 9px; font-size: 12px; }
     .row input { width: 74px; }
-    .presets button { font-size: 12px; }
   }
 </style>
 </head>
@@ -555,8 +647,6 @@
 <header id="toolbar">
   <button id="btnUpload" class="primary">上传图片</button>
   <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" hidden>
-  <button id="btnBatch">批量添加姓名</button>
-  <button id="btnAddOne">+ 添加一个</button>
   <span class="sep"></span>
   <button id="btnModeDrag" class="tool-btn active" title="按住标签拖动到人旁边">拖动</button>
   <button id="btnModePoint" class="tool-btn" title="点列表中的名字，再在图上点击落位">点选放置</button>
@@ -565,13 +655,82 @@
   <button id="btnUndo" title="Ctrl+Z">撤销</button>
   <button id="btnRedo" title="Ctrl+Y">重做</button>
   <span class="spacer"></span>
-  <button id="btnExport" class="primary" title="按侧栏「导出」区的设置生成图片">导出 JPG</button>
+  <button id="btnExport" class="primary" title="选择格式与画质并导出">导出</button>
 </header>
 
 <div id="status">先上传一张多人合照，再批量粘贴姓名。</div>
 
 <main>
   <div id="stageWrap">
+
+    <div id="floatBar" hidden>
+      <div class="fb-scope" id="fbScope">
+        <button type="button" data-scope="global" class="active">全部</button>
+        <button type="button" data-scope="single">选中</button>
+      </div>
+      <span class="fb-sep"></span>
+
+      <div class="fb-pop-wrap">
+        <button type="button" class="fb-btn" data-pop="fbFontPop"><span id="fbFontLabel">微软雅黑</span><i class="chev">▼</i></button>
+        <div class="fb-pop" id="fbFontPop"></div>
+      </div>
+
+      <div class="fb-pop-wrap">
+        <button type="button" class="fb-btn" data-pop="fbSizePop"><span id="fbSizeLabel">56px</span><i class="chev">▼</i></button>
+        <div class="fb-pop" id="fbSizePop"></div>
+      </div>
+
+      <span class="fb-sep"></span>
+      <button type="button" class="fb-btn" id="fbBold" title="加粗"><b>B</b></button>
+      <button type="button" class="fb-btn" id="fbItalic" title="斜体"><i>I</i></button>
+      <button type="button" class="fb-btn" id="fbUnderline" title="下划线"><u>U</u></button>
+      <span class="fb-sep"></span>
+
+      <div class="fb-pop-wrap">
+        <button type="button" class="fb-btn" data-pop="fbColorPop" title="文字颜色">A<i class="swatch" id="fbColorSw"></i></button>
+        <div class="fb-pop" id="fbColorPop">
+          <div class="pop-title">文字颜色</div>
+          <div class="fb-swatches" id="fbColorSwatches"></div>
+          <label class="fb-row">自选<input type="color" id="fbColorCustom"></label>
+        </div>
+      </div>
+
+      <div class="fb-pop-wrap">
+        <button type="button" class="fb-btn" data-pop="fbStrokePop" title="描边">描边<i class="swatch" id="fbStrokeSw"></i></button>
+        <div class="fb-pop" id="fbStrokePop">
+          <div class="pop-title">描边颜色</div>
+          <div class="fb-swatches" id="fbStrokeSwatches"></div>
+          <label class="fb-row">自选<input type="color" id="fbStrokeCustom"></label>
+          <div class="fb-row">粗细<input type="range" id="fbStrokeWidth" min="0" max="10" step="1"><span class="val" id="fbStrokeWidthVal"></span></div>
+        </div>
+      </div>
+
+      <div class="fb-pop-wrap">
+        <button type="button" class="fb-btn" data-pop="fbBgPop" title="背景"><span id="fbBgLabel">背景</span><i class="chev">▼</i></button>
+        <div class="fb-pop right" id="fbBgPop">
+          <div class="pop-title">背景样式</div>
+          <button type="button" class="pop-item" data-bg="none">无（仅描边）<span class="tick">✓</span></button>
+          <button type="button" class="pop-item" data-bg="bar">半透明条<span class="tick">✓</span></button>
+          <button type="button" class="pop-item" data-bg="chip">圆角名牌<span class="tick">✓</span></button>
+          <div class="pop-title">背景颜色</div>
+          <div class="fb-swatches" id="fbBgSwatches"></div>
+          <div class="fb-row">透明度<input type="range" id="fbBgOpacity" min="0" max="100" step="1"><span class="val" id="fbBgOpacityVal"></span></div>
+        </div>
+      </div>
+
+      <div class="fb-pop-wrap">
+        <button type="button" class="fb-btn" data-pop="fbPresetPop" title="快捷样式">快捷样式<i class="chev">▼</i></button>
+        <div class="fb-pop right" id="fbPresetPop">
+          <div class="pop-title">一键应用</div>
+          <button type="button" class="pop-item" data-preset="orange">橙字白边</button>
+          <button type="button" class="pop-item" data-preset="blue">蓝字白边</button>
+          <button type="button" class="pop-item" data-preset="white">黑字白块</button>
+          <button type="button" class="pop-item" data-preset="dark">白字深块</button>
+          <button type="button" class="pop-item" data-preset="yellow">黄字黑边</button>
+        </div>
+      </div>
+    </div>
+
     <div id="emptyHint">
       <div class="big">🖼</div>
       <div class="title">拖入图片，或点击此处选择</div>
@@ -592,91 +751,6 @@
       </span>
     </div>
     <ul id="labelList"></ul>
-    <details class="side-panel" id="stylePanelWrap" open>
-      <summary>样式</summary>
-      <div id="stylePanel">
-      <h3>样式</h3>
-      <div class="scope-toggle" id="scopeToggle">
-        <button type="button" data-scope="global" class="active">全局样式</button>
-        <button type="button" data-scope="single">单个编辑</button>
-      </div>
-      <p class="panel-note" id="styleScope">作用于全部标签，并作为新标签默认值</p>
-      <label class="field">
-        <span>字号</span>
-        <input type="range" id="ctlFontRatio" min="15" max="80" step="1">
-        <span class="val" id="valFontRatio"></span>
-      </label>
-      <label class="field">
-        <span>文字色</span>
-        <input type="color" id="ctlColor">
-        <span class="val"></span>
-      </label>
-      <label class="field">
-        <span>描边色</span>
-        <input type="color" id="ctlStrokeColor">
-        <span class="val"></span>
-      </label>
-      <label class="field">
-        <span>描边宽</span>
-        <input type="range" id="ctlStroke" min="0" max="10" step="1">
-        <span class="val" id="valStroke"></span>
-      </label>
-      <label class="field">
-        <span>背景</span>
-        <select id="ctlBgMode">
-          <option value="none">无（仅描边）</option>
-          <option value="bar">半透明条</option>
-          <option value="chip">圆角名牌</option>
-        </select>
-      </label>
-      <label class="field">
-        <span>背景色</span>
-        <input type="color" id="ctlBgColor">
-        <span class="val"></span>
-      </label>
-      <label class="field">
-        <span>背景透明</span>
-        <input type="range" id="ctlBgOpacity" min="0" max="100" step="1">
-        <span class="val" id="valBgOpacity"></span>
-      </label>
-      <div class="presets">
-        <button type="button" data-preset="orange">橙字白边</button>
-        <button type="button" data-preset="blue">蓝字白边</button>
-        <button type="button" data-preset="white">黑字白块</button>
-      </div>
-      </div>
-    </details>
-
-    <details class="side-panel" id="exportPanelWrap" open>
-      <summary>导出</summary>
-      <div id="exportPanel">
-      <h3>导出</h3>
-      <label class="field">
-        <span>格式</span>
-        <select id="expFormat">
-          <option value="image/jpeg" selected>JPG（推荐，文件小）</option>
-          <option value="image/webp">WebP（更小）</option>
-          <option value="image/png">PNG（无损，文件大）</option>
-        </select>
-      </label>
-      <label class="field">
-        <span>画质</span>
-        <input type="range" id="expQuality" min="60" max="100" step="1" value="88">
-        <span class="val" id="valExpQuality">88%</span>
-      </label>
-      <label class="field">
-        <span>尺寸</span>
-        <select id="expSize">
-          <option value="0" selected>原图分辨率</option>
-          <option value="2560">长边 2560px</option>
-          <option value="1920">长边 1920px</option>
-          <option value="1280">长边 1280px</option>
-        </select>
-      </label>
-      <button type="button" id="btnExport2" class="primary">导出图片</button>
-      <p class="panel-note" id="exportHint">照片建议 JPG：体积约为 PNG 的 1/10，文字依然清晰。</p>
-      </div>
-    </details>
   </aside>
 </main>
 
@@ -699,16 +773,73 @@
   </form>
 </dialog>
 
+<dialog id="exportDialog">
+  <form method="dialog" class="dlg-body">
+    <h2>导出图片</h2>
+    <p class="tip">选择格式与画质；不改选项直接点「导出」即可按默认设置出图。</p>
+    <div class="exp-fmt">
+      <label class="exp-card">
+        <span class="exp-name"><input type="radio" name="expFmt" value="image/jpeg" checked> JPG</span>
+        <span class="exp-desc">推荐，体积小，照片首选</span>
+      </label>
+      <label class="exp-card">
+        <span class="exp-name"><input type="radio" name="expFmt" value="image/webp"> WebP</span>
+        <span class="exp-desc">更小，兼容性略弱</span>
+      </label>
+      <label class="exp-card">
+        <span class="exp-name"><input type="radio" name="expFmt" value="image/png"> PNG</span>
+        <span class="exp-desc">无损，文件大</span>
+      </label>
+    </div>
+    <label class="field">
+      <span>画质</span>
+      <input type="range" id="expQuality" min="60" max="100" step="1" value="88">
+      <span class="val" id="valExpQuality">88%</span>
+    </label>
+    <label class="field">
+      <span>尺寸</span>
+      <select id="expSize">
+        <option value="0" selected>原图分辨率</option>
+        <option value="2560">长边 2560px</option>
+        <option value="1920">长边 1920px</option>
+        <option value="1280">长边 1280px</option>
+      </select>
+    </label>
+    <p class="exp-file">文件名：<b id="expFilename">—</b></p>
+    <p class="panel-note" id="exportHint">照片建议 JPG：体积约为 PNG 的 1/10，文字依然清晰。</p>
+    <div class="dlg-actions">
+      <button value="cancel" type="submit">取消</button>
+      <button value="ok" type="submit" class="primary">导出</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
 'use strict';
 /* ============ 数据与工具 ============ */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-const FONT_STACK = '"Microsoft YaHei","微软雅黑","PingFang SC","Noto Sans SC",sans-serif';
+const FONTS = {
+  yahu: { label: '微软雅黑', stack: '"Microsoft YaHei","微软雅黑","PingFang SC",sans-serif' },
+  hei:  { label: '黑体',     stack: '"SimHei","Heiti SC","Microsoft YaHei",sans-serif' },
+  kai:  { label: '楷体',     stack: '"KaiTi","Kaiti SC","STKaiti",serif' },
+  song: { label: '宋体',     stack: '"SimSun","Songti SC","STSong",serif' }
+};
+
+const PALETTE = [
+  '#ffffff', '#1f2329', '#e5484d', '#f97316', '#eab308', '#22c55e',
+  '#14b8a6', '#2563eb', '#6366f1', '#a855f7', '#ec4899', '#94a3b8'
+];
+
+const SIZE_PX = [20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 120];
 
 const DEFAULT_STYLE = {
+  fontFamily: 'yahu',
   fontRatio: 0.035,
+  bold: true,
+  italic: false,
+  underline: false,
   color: '#ffffff',
   strokeColor: '#000000',
   strokeRatio: 0.0035,
@@ -718,9 +849,11 @@ const DEFAULT_STYLE = {
 };
 
 const PRESETS = {
-  orange: { color: '#f97316', strokeColor: '#ffffff', strokeRatio: 0.0045, bgMode: 'none', bgColor: '#000000', bgOpacity: 0.55 },
-  blue:   { color: '#2563eb', strokeColor: '#ffffff', strokeRatio: 0.0045, bgMode: 'none', bgColor: '#000000', bgOpacity: 0.55 },
-  white:  { color: '#111827', strokeColor: '#111827', strokeRatio: 0, bgMode: 'chip', bgColor: '#ffffff', bgOpacity: 0.92 }
+  orange: { fontFamily: 'yahu', color: '#f97316', strokeColor: '#ffffff', strokeRatio: 0.0045, bgMode: 'none', bgColor: '#000000', bgOpacity: 0.55 },
+  blue:   { fontFamily: 'yahu', color: '#2563eb', strokeColor: '#ffffff', strokeRatio: 0.0045, bgMode: 'none', bgColor: '#000000', bgOpacity: 0.55 },
+  white:  { fontFamily: 'yahu', color: '#111827', strokeColor: '#111827', strokeRatio: 0, bgMode: 'chip', bgColor: '#ffffff', bgOpacity: 0.92 },
+  dark:   { fontFamily: 'yahu', color: '#ffffff', strokeColor: '#ffffff', strokeRatio: 0, bgMode: 'chip', bgColor: '#1f2329', bgOpacity: 0.88 },
+  yellow: { fontFamily: 'yahu', color: '#facc15', strokeColor: '#000000', strokeRatio: 0.0055, bgMode: 'none', bgColor: '#000000', bgOpacity: 0.55 }
 };
 
 let uid = 0;
@@ -737,6 +870,7 @@ const state = {
   styleScope: 'global',   // global（全部标签）| single（仅选中）
   mode: 'drag',          // drag | point | sequence
   seqIndex: 0,
+  exportSettings: { mime: 'image/jpeg', quality: 88, maxEdge: 0 },
   history: [],
   future: []
 };
@@ -755,6 +889,9 @@ function hexToRgba(hex, alpha) {
 function status(msg) {
   $('#status').textContent = msg;
 }
+function fontStack(key) {
+  return (FONTS[key] || FONTS.yahu).stack;
+}
 
 /* ============ 撤销 / 重做 ============ */
 function snapshot() {
@@ -764,20 +901,13 @@ function snapshot() {
     selectedId: state.selectedId
   });
 }
-let lastHistoryAt = 0;
 function pushSnapshot(snap) {
-  lastHistoryAt = Date.now();
   state.history.push(snap);
   if (state.history.length > 50) state.history.shift();
   state.future.length = 0;
 }
 function pushHistory() {
   pushSnapshot(snapshot());
-}
-// 连续调节（滑杆/取色）时按时间节流，避免一次拖动产生几十条撤销记录
-function pushHistorySoft() {
-  if (Date.now() - lastHistoryAt < 700) return;
-  pushHistory();
 }
 function restore(snap) {
   const s = JSON.parse(snap);
@@ -824,6 +954,7 @@ function loadImageUrl(url, name) {
     bg.src = url;
     bg.style.display = 'block';
     $('#emptyHint').style.display = 'none';
+    $('#floatBar').hidden = false;
     layout();
     renderAll();
     status('已加载 ' + state.imgName + '（' + img.naturalWidth + '×' + img.naturalHeight + '）。点「批量添加姓名」粘贴名单。');
@@ -946,7 +1077,7 @@ function placeLabelAt(label, clientX, clientY) {
 function renderAll() {
   syncLabels();
   syncList();
-  syncStylePanel();
+  syncFloatBar();
   updateModeUI();
 }
 
@@ -974,6 +1105,10 @@ function syncLabels() {
     el.style.left = (label.x * sw) + 'px';
     el.style.top = (label.y * sh) + 'px';
     el.style.fontSize = (label.fontRatio * sw) + 'px';
+    el.style.fontFamily = fontStack(label.fontFamily);
+    el.style.fontWeight = label.bold ? '700' : '400';
+    el.style.fontStyle = label.italic ? 'italic' : 'normal';
+    el.style.textDecoration = label.underline ? 'underline' : 'none';
     el.style.color = label.color;
     el.style.webkitTextStrokeWidth = (label.strokeRatio * sw) + 'px';
     el.style.webkitTextStrokeColor = label.strokeColor;
@@ -1011,6 +1146,8 @@ function syncList() {
     }
     const idxEl = li.querySelector('.idx');
     if (idxEl) idxEl.textContent = i + 1;
+    const dotEl = li.querySelector('.dot');
+    if (dotEl) dotEl.style.background = label.color;
     const input = li.querySelector('input');
     if (input && document.activeElement !== input) input.value = label.text;
     li.classList.toggle('selected', label.id === state.selectedId);
@@ -1036,6 +1173,9 @@ function createListRow(id) {
   const idx = document.createElement('span');
   idx.className = 'idx';
 
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+
   const input = document.createElement('input');
   input.title = '修改姓名';
   input.addEventListener('change', () => {
@@ -1044,7 +1184,7 @@ function createListRow(id) {
     pushHistory();
     label.text = input.value;
     syncLabels();
-    syncStylePanel();
+    syncFloatBar();
   });
   input.addEventListener('focus', () => select(li.dataset.id));
 
@@ -1058,7 +1198,7 @@ function createListRow(id) {
   });
 
   li.addEventListener('click', () => select(li.dataset.id));
-  li.append(idx, input, del);
+  li.append(idx, dot, input, del);
   return li;
 }
 
@@ -1067,43 +1207,52 @@ function currentStyleTarget() {
   return state.defaults;
 }
 
-function syncStylePanel() {
-  const label = getLabel(state.selectedId);
-  const t = currentStyleTarget();
-  $('#ctlFontRatio').value = Math.round(t.fontRatio * 1000);
-  $('#valFontRatio').textContent = (t.fontRatio * 100).toFixed(1) + '%';
-  $('#ctlColor').value = t.color;
-  $('#ctlStrokeColor').value = t.strokeColor;
-  $('#ctlStroke').value = Math.round(t.strokeRatio * 1000);
-  $('#valStroke').textContent = (t.strokeRatio * 1000).toFixed(1);
-  $('#ctlBgMode').value = t.bgMode;
-  $('#ctlBgColor').value = t.bgColor;
-  $('#ctlBgOpacity').value = Math.round(t.bgOpacity * 100);
-  $('#valBgOpacity').textContent = Math.round(t.bgOpacity * 100) + '%';
-
-  $$('#scopeToggle button').forEach(b => {
-    b.classList.toggle('active', b.dataset.scope === state.styleScope);
-  });
-  const noneSelected = state.styleScope === 'single' && !label;
-  $('#stylePanel').classList.toggle('disabled', noneSelected);
-  $('#styleScope').textContent = noneSelected
-    ? '请先在列表中选中一个姓名'
-    : (state.styleScope === 'single'
-      ? '仅修改「' + label.text + '」，不影响其他标签'
-      : '作用于全部标签，并作为新标签默认值');
-}
-
-function applyStyle(patch, soft) {
-  if (soft) pushHistorySoft(); else pushHistory();
+function applyStyle(patch) {
+  pushHistory();
   if (state.styleScope === 'single') {
     const label = getLabel(state.selectedId);
-    if (!label) return status('请先选中一个姓名，或切换到「全局样式」');
+    if (!label) return status('请先选中一个姓名，或切换到「全部」');
     Object.assign(label, patch);
   } else {
     Object.assign(state.defaults, patch);
     state.labels.forEach(l => Object.assign(l, patch));
   }
   renderAll();
+}
+
+/* ============ 浮动条状态同步 ============ */
+function syncFloatBar() {
+  const bar = $('#floatBar');
+  if (bar.hidden) return;
+  const label = getLabel(state.selectedId);
+  const noneSelected = state.styleScope === 'single' && !label;
+  bar.classList.toggle('disabled', noneSelected);
+  $$('#fbScope button').forEach(b => {
+    b.classList.toggle('active', b.dataset.scope === state.styleScope);
+  });
+
+  const t = currentStyleTarget();
+  $('#fbFontLabel').textContent = (FONTS[t.fontFamily] || FONTS.yahu).label;
+  $('#fbSizeLabel').textContent = Math.round(t.fontRatio * (state.naturalW || 1000)) + 'px';
+  $('#fbBold').classList.toggle('active', !!t.bold);
+  $('#fbItalic').classList.toggle('active', !!t.italic);
+  $('#fbUnderline').classList.toggle('active', !!t.underline);
+  $('#fbColorSw').style.background = t.color;
+  $('#fbStrokeSw').style.background = t.strokeColor;
+  $('#fbColorCustom').value = t.color;
+  $('#fbStrokeCustom').value = t.strokeColor;
+  $('#fbStrokeWidth').value = Math.round(t.strokeRatio * 1000);
+  $('#fbStrokeWidthVal').textContent = (t.strokeRatio * 1000).toFixed(1);
+  $('#fbBgLabel').textContent = t.bgMode === 'none' ? '无背景' : t.bgMode === 'bar' ? '半透明条' : '圆角名牌';
+  $('#fbBgOpacity').value = Math.round(t.bgOpacity * 100);
+  $('#fbBgOpacityVal').textContent = Math.round(t.bgOpacity * 100) + '%';
+
+  $$('#fbFontPop .pop-item').forEach(b => b.classList.toggle('active', b.dataset.val === t.fontFamily));
+  $$('#fbSizePop .pop-item').forEach(b => b.classList.toggle('active', Number(b.dataset.val) === Math.round(t.fontRatio * (state.naturalW || 1000))));
+  $$('#fbBgPop .pop-item[data-bg]').forEach(b => b.classList.toggle('active', b.dataset.bg === t.bgMode));
+  $$('#fbColorSwatches button').forEach(b => b.classList.toggle('active', b.dataset.val.toLowerCase() === t.color.toLowerCase()));
+  $$('#fbStrokeSwatches button').forEach(b => b.classList.toggle('active', b.dataset.val.toLowerCase() === t.strokeColor.toLowerCase()));
+  $$('#fbBgSwatches button').forEach(b => b.classList.toggle('active', b.dataset.val.toLowerCase() === t.bgColor.toLowerCase()));
 }
 
 function setMode(mode) {
@@ -1157,9 +1306,8 @@ function onLabelPointerDown(e) {
     if (c.x !== label.x || c.y !== label.y) moved = true;
     label.x = c.x;
     label.y = c.y;
-    const sw = r.width, sh = r.height;
-    el.style.left = (label.x * sw) + 'px';
-    el.style.top = (label.y * sh) + 'px';
+    el.style.left = (label.x * r.width) + 'px';
+    el.style.top = (label.y * r.height) + 'px';
   }
   function up() {
     el.classList.remove('dragging');
@@ -1173,14 +1321,14 @@ function onLabelPointerDown(e) {
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', up);
 }
-
 /* ============ 导出 ============ */
 function drawLabelOnCanvas(ctx, label, W, H) {
   const fontPx = label.fontRatio * W;
   const cx = label.x * W;
   const cy = label.y * H;
 
-  ctx.font = '600 ' + fontPx + 'px ' + FONT_STACK;
+  ctx.font = (label.italic ? 'italic ' : '') + (label.bold ? '700 ' : '400 ')
+    + fontPx + 'px ' + fontStack(label.fontFamily);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -1223,6 +1371,12 @@ function drawLabelOnCanvas(ctx, label, W, H) {
   }
   ctx.fillStyle = label.color;
   ctx.fillText(label.text, cx, cy);
+
+  if (label.underline) {
+    const tw = ctx.measureText(label.text).width;
+    const th = Math.max(1, fontPx * 0.07);
+    ctx.fillRect(cx - tw / 2, cy + fontPx * 0.42, tw, th);
+  }
 }
 
 function fmtSize(bytes) {
@@ -1231,11 +1385,46 @@ function fmtSize(bytes) {
     : Math.max(1, Math.round(bytes / 1024)) + 'KB';
 }
 
-function exportImage() {
+function exportExt(mime) {
+  return mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+}
+function currentExportMime() {
+  const r = $('input[name="expFmt"]:checked');
+  return r ? r.value : 'image/jpeg';
+}
+function exportFilename() {
+  const base = (state.imgName || '图片').replace(/\.[^.]+$/, '');
+  const d = new Date();
+  const ymd = '' + d.getFullYear()
+    + String(d.getMonth() + 1).padStart(2, '0')
+    + String(d.getDate()).padStart(2, '0');
+  return base + '_标注_' + ymd + '.' + exportExt(currentExportMime());
+}
+function syncExportDialog() {
+  const mime = currentExportMime();
+  $('#expQuality').disabled = mime === 'image/png';
+  $('#valExpQuality').textContent = $('#expQuality').value + '%';
+  $('#expFilename').textContent = exportFilename();
+  $('#exportHint').textContent = mime === 'image/png'
+    ? 'PNG 对照片几乎无损但体积很大（可能几十 MB），仅在需要最高质量时使用。'
+    : '照片建议 JPG：体积约为 PNG 的 1/10，文字依然清晰。';
+}
+function openExportDialog() {
   if (!state.img) return status('请先上传图片');
-  const mime = $('#expFormat').value;
-  const quality = Number($('#expQuality').value) / 100;
+  const s = state.exportSettings;
+  const radio = $('input[name="expFmt"][value="' + s.mime + '"]');
+  if (radio) radio.checked = true;
+  $('#expQuality').value = s.quality;
+  $('#expSize').value = String(s.maxEdge);
+  syncExportDialog();
+  $('#exportDialog').showModal();
+}
+
+function exportImage() {
+  const mime = currentExportMime();
+  const qualityValue = Number($('#expQuality').value);
   const maxEdge = Number($('#expSize').value);
+  state.exportSettings = { mime: mime, quality: qualityValue, maxEdge: maxEdge };
 
   let W = state.naturalW;
   let H = state.naturalH;
@@ -1254,25 +1443,50 @@ function exportImage() {
     if (String(label.text || '').trim()) drawLabelOnCanvas(ctx, label, W, H);
   });
 
-  const extMap = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' };
-  const ext = extMap[mime] || 'png';
+  const ext = exportExt(mime);
   status('正在导出' + ext.toUpperCase() + '…');
   canvas.toBlob(blob => {
     if (!blob) return status('导出失败，请重试或换一种格式');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    const base = (state.imgName || '图片').replace(/\.[^.]+$/, '');
-    const d = new Date();
-    const ymd = '' + d.getFullYear()
-      + String(d.getMonth() + 1).padStart(2, '0')
-      + String(d.getDate()).padStart(2, '0');
-    a.download = base + '_标注_' + ymd + '.' + ext;
+    a.download = exportFilename();
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     status('已导出 ' + a.download + '（' + W + '×' + H + '，' + fmtSize(blob.size) + '）');
-  }, mime, mime === 'image/png' ? undefined : quality);
+  }, mime, mime === 'image/png' ? undefined : qualityValue / 100);
+}
+
+/* ============ 浮动条：弹层构建与交互 ============ */
+function buildFloatBarPops() {
+  // 字体
+  $('#fbFontPop').innerHTML = Object.keys(FONTS).map(k =>
+    '<button type="button" class="pop-item" data-val="' + k + '" style="font-family:' + FONTS[k].stack + '">'
+    + FONTS[k].label + '<span class="tick">✓</span></button>').join('');
+
+  // 字号（按原图等效像素）
+  $('#fbSizePop').innerHTML = '<div class="pop-title">字号（按原图）</div>' + SIZE_PX.map(px =>
+    '<button type="button" class="pop-item" data-val="' + px + '" style="font-size:' + Math.min(20, 10 + px / 8) + 'px">'
+    + px + 'px<span class="tick">✓</span></button>').join('');
+
+  // 三组色板
+  const swatchesHtml = PALETTE.map(c =>
+    '<button type="button" data-val="' + c + '" style="background:' + c + '" title="' + c + '"></button>').join('');
+  $('#fbColorSwatches').innerHTML = swatchesHtml;
+  $('#fbStrokeSwatches').innerHTML = swatchesHtml;
+  $('#fbBgSwatches').innerHTML = swatchesHtml;
+}
+
+function closeAllPops() {
+  $$('.fb-pop.open').forEach(p => p.classList.remove('open'));
+}
+
+function togglePop(id) {
+  const pop = document.getElementById(id);
+  const wasOpen = pop.classList.contains('open');
+  closeAllPops();
+  if (!wasOpen) pop.classList.add('open');
 }
 
 /* ============ 事件绑定 ============ */
@@ -1284,17 +1498,6 @@ function openBatchDialog() {
   $('#batchText').focus();
 }
 
-function updateExportUI() {
-  const mime = $('#expFormat').value;
-  const isPng = mime === 'image/png';
-  $('#expQuality').disabled = isPng;
-  const name = mime === 'image/jpeg' ? 'JPG' : mime === 'image/webp' ? 'WebP' : 'PNG';
-  $('#btnExport').textContent = '导出 ' + name;
-  $('#exportHint').textContent = isPng
-    ? 'PNG 对照片几乎无损但体积很大（可能几十 MB），仅在需要最高质量时使用。'
-    : '照片建议 JPG：体积约为 PNG 的 1/10，文字依然清晰。';
-}
-
 function bindEvents() {
   const fileInput = $('#fileInput');
   $('#btnUpload').addEventListener('click', () => fileInput.click());
@@ -1304,7 +1507,6 @@ function bindEvents() {
     fileInput.value = '';
   });
 
-  // 整个窗口支持拖入图片
   ['dragover', 'drop'].forEach(type => {
     window.addEventListener(type, e => {
       e.preventDefault();
@@ -1315,9 +1517,8 @@ function bindEvents() {
     });
   });
 
-  // 批量录入（工具栏 + 列表区两个入口）
+  // 批量录入（列表区入口）
   const dlg = $('#batchDialog');
-  $('#btnBatch').addEventListener('click', openBatchDialog);
   $('#btnBatch2').addEventListener('click', openBatchDialog);
   dlg.addEventListener('close', () => {
     if (dlg.returnValue !== 'ok') return;
@@ -1325,7 +1526,6 @@ function bindEvents() {
     addLabels(parseNames($('#batchText').value), mode);
   });
 
-  $('#btnAddOne').addEventListener('click', addSingleLabel);
   $('#btnAddOne2').addEventListener('click', addSingleLabel);
   $('#btnClearAll').addEventListener('click', clearAllLabels);
 
@@ -1335,17 +1535,20 @@ function bindEvents() {
 
   $('#btnUndo').addEventListener('click', undo);
   $('#btnRedo').addEventListener('click', redo);
-  $('#btnExport').addEventListener('click', exportImage);
-  $('#btnExport2').addEventListener('click', exportImage);
 
-  // 导出设置
-  $('#expFormat').addEventListener('change', updateExportUI);
-  $('#expQuality').addEventListener('input', e => {
-    $('#valExpQuality').textContent = e.target.value + '%';
+  // 导出弹窗
+  const expDlg = $('#exportDialog');
+  $('#btnExport').addEventListener('click', openExportDialog);
+  expDlg.addEventListener('close', () => {
+    if (expDlg.returnValue === 'ok') exportImage();
   });
+  $$('input[name="expFmt"]').forEach(r => r.addEventListener('change', syncExportDialog));
+  $('#expQuality').addEventListener('input', syncExportDialog);
+  $('#expSize').addEventListener('change', syncExportDialog);
 
   // 画布点击：点选放置 / 连续放置
   $('#stageWrap').addEventListener('click', e => {
+    if (e.target.closest('#floatBar')) return;
     if (!state.img) return;
     if (state.mode === 'point') {
       const label = getLabel(state.selectedId);
@@ -1368,37 +1571,85 @@ function bindEvents() {
     }
   });
 
-  // 样式作用域：全局 / 单个
-  $$('#scopeToggle button').forEach(btn => {
+  /* ── 浮动条：作用域 ── */
+  $$('#fbScope button').forEach(btn => {
     btn.addEventListener('click', () => {
       state.styleScope = btn.dataset.scope;
-      syncStylePanel();
+      syncFloatBar();
       status(state.styleScope === 'single'
         ? '单个编辑：改动只作用于选中的标签'
         : '全局样式：改动作用于全部标签');
     });
   });
 
-  // 样式控件（滑杆/取色用软历史，拖动一次只记一步撤销）
-  $('#ctlFontRatio').addEventListener('input', e => {
-    applyStyle({ fontRatio: Number(e.target.value) / 1000 }, true);
+  /* ── 浮动条：弹层开合 ── */
+  $$('#floatBar .fb-btn[data-pop]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      togglePop(btn.dataset.pop);
+    });
   });
-  $('#ctlColor').addEventListener('input', e => applyStyle({ color: e.target.value }, true));
-  $('#ctlStrokeColor').addEventListener('input', e => applyStyle({ strokeColor: e.target.value }, true));
-  $('#ctlStroke').addEventListener('input', e => {
-    applyStyle({ strokeRatio: Number(e.target.value) / 1000 }, true);
-  });
-  $('#ctlBgMode').addEventListener('change', e => applyStyle({ bgMode: e.target.value }));
-  $('#ctlBgColor').addEventListener('input', e => applyStyle({ bgColor: e.target.value }, true));
-  $('#ctlBgOpacity').addEventListener('input', e => {
-    applyStyle({ bgOpacity: Number(e.target.value) / 100 }, true);
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.fb-pop-wrap')) closeAllPops();
   });
 
-  $$('.presets button').forEach(btn => {
-    btn.addEventListener('click', () => {
-      applyStyle(Object.assign({}, PRESETS[btn.dataset.preset]));
-      status((state.styleScope === 'single' ? '已对选中标签' : '已对全部标签') + '应用样式：' + btn.textContent);
-    });
+  /* ── 浮动条：字体 / 字号 / 背景 / 快捷样式 ── */
+  $('#fbFontPop').addEventListener('click', e => {
+    const b = e.target.closest('.pop-item');
+    if (!b) return;
+    applyStyle({ fontFamily: b.dataset.val });
+    closeAllPops();
+    status('字体已设为 ' + (FONTS[b.dataset.val] || FONTS.yahu).label);
+  });
+  $('#fbSizePop').addEventListener('click', e => {
+    const b = e.target.closest('.pop-item');
+    if (!b) return;
+    const px = Number(b.dataset.val);
+    applyStyle({ fontRatio: px / (state.naturalW || 1000) });
+    closeAllPops();
+  });
+  $('#fbBgPop').addEventListener('click', e => {
+    const b = e.target.closest('.pop-item[data-bg]');
+    if (!b) return;
+    applyStyle({ bgMode: b.dataset.bg });
+    syncFloatBar();
+  });
+  $('#fbPresetPop').addEventListener('click', e => {
+    const b = e.target.closest('.pop-item');
+    if (!b) return;
+    applyStyle(Object.assign({}, PRESETS[b.dataset.preset]));
+    closeAllPops();
+    status((state.styleScope === 'single' ? '已对选中标签' : '已对全部标签') + '应用样式：' + b.textContent);
+  });
+
+  /* ── 浮动条：加粗 / 斜体 / 下划线 ── */
+  $('#fbBold').addEventListener('click', () => applyStyle({ bold: !currentStyleTarget().bold }));
+  $('#fbItalic').addEventListener('click', () => applyStyle({ italic: !currentStyleTarget().italic }));
+  $('#fbUnderline').addEventListener('click', () => applyStyle({ underline: !currentStyleTarget().underline }));
+
+  /* ── 浮动条：色板 ── */
+  $('#fbColorSwatches').addEventListener('click', e => {
+    const b = e.target.closest('button[data-val]');
+    if (!b) return;
+    applyStyle({ color: b.dataset.val });
+  });
+  $('#fbStrokeSwatches').addEventListener('click', e => {
+    const b = e.target.closest('button[data-val]');
+    if (!b) return;
+    applyStyle({ strokeColor: b.dataset.val });
+  });
+  $('#fbBgSwatches').addEventListener('click', e => {
+    const b = e.target.closest('button[data-val]');
+    if (!b) return;
+    applyStyle({ bgColor: b.dataset.val });
+  });
+  $('#fbColorCustom').addEventListener('input', e => applyStyle({ color: e.target.value }));
+  $('#fbStrokeCustom').addEventListener('input', e => applyStyle({ strokeColor: e.target.value }));
+  $('#fbStrokeWidth').addEventListener('input', e => {
+    applyStyle({ strokeRatio: Number(e.target.value) / 1000 });
+  });
+  $('#fbBgOpacity').addEventListener('input', e => {
+    applyStyle({ bgOpacity: Number(e.target.value) / 100 });
   });
 
   // 键盘
@@ -1417,6 +1668,7 @@ function bindEvents() {
       return;
     }
     if (e.key === 'Escape') {
+      if ($('.fb-pop.open')) return closeAllPops();
       setMode('drag');
       return;
     }
@@ -1453,13 +1705,8 @@ function bindEvents() {
   });
 }
 
+buildFloatBarPops();
 bindEvents();
-updateExportUI();
-// 手机上样式/导出面板默认收起，把屏幕留给图片
-if (window.matchMedia('(max-width: 768px)').matches) {
-  $('#stylePanelWrap').open = false;
-  $('#exportPanelWrap').open = false;
-}
 renderAll();
 </script>
 </body>
