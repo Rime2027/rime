@@ -88,7 +88,7 @@
     align-items: center;
     justify-content: center;
     position: relative;
-    padding: 20px;
+    padding: 64px 20px 20px;   /* 顶部留给浮动条的独立条位，不压图片 */
     background: var(--bg);
   }
   #emptyHint {
@@ -519,7 +519,7 @@
     #stageWrap {
       flex: 1;
       min-height: 0;
-      padding: 10px;
+      padding: 56px 10px 10px;
     }
     #emptyHint .big { font-size: 38px; }
     #emptyHint .title { font-size: 15px; }
@@ -561,47 +561,71 @@
       font-size: 13px;
       touch-action: manipulation;
     }
+    /* 姓名列表 → 标签墙：小胶囊换行铺开，一屏全见 */
     #labelList {
       display: flex;
-      flex-direction: row;
-      overflow-x: auto;
-      overflow-y: hidden;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      overflow-x: hidden;
+      overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      gap: 8px;
-      padding: 4px 12px 12px;
+      gap: 6px 7px;
+      padding: 4px 10px 12px;
+      max-height: 30vh;
     }
     #labelList .empty-tip {
-      flex: 1;
-      white-space: nowrap;
-      padding: 10px 4px;
+      flex-basis: 100%;
+      white-space: normal;
+      padding: 10px 6px;
+      font-size: 11px;
     }
     .row {
       flex: 0 0 auto;
       margin: 0;
-      padding: 7px 9px;
+      padding: 4px 9px 4px 8px;
+      gap: 5px;
       background: var(--hover);
       border: 1px solid var(--border);
       border-radius: 999px;
     }
+    .row:hover { background: var(--hover); }
     .row.selected {
-      background: #e8f0fe;
+      background: var(--primary);
       border-color: var(--primary);
     }
-    .row .idx { width: 16px; font-size: 10px; }
+    .row .idx {
+      width: 15px;
+      height: 15px;
+      font-size: 9px;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--muted);
+    }
+    .row.selected .idx { background: rgba(255, 255, 255, .28); color: #fff; }
+    .row .dot { width: 8px; height: 8px; border-color: rgba(0, 0, 0, .12); }
+    .row.selected .dot { border-color: rgba(255, 255, 255, .45); }
     .row input {
-      width: 88px;
-      font-size: 16px;
-      padding: 6px 8px;
+      font-size: 16px;          /* ≥16px 防 iOS 聚焦放大 */
+      padding: 0 1px;
       border: none;
       background: transparent;
-      border-radius: 999px;
+      color: var(--text);
+      border-radius: 4px;
     }
+    .row.selected input { color: #fff; }
     .row input:focus {
       outline: none;
-      background: #fff;
-      box-shadow: 0 0 0 2px #bfdbfe;
+      background: rgba(255, 255, 255, .2);
     }
-    .row .icon-btn { padding: 4px 8px; font-size: 13px; }
+    /* 删除按钮平时隐藏，选中才出现 */
+    .row .icon-btn { display: none; }
+    .row.selected .icon-btn {
+      display: block;
+      padding: 0 2px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, .9);
+    }
+    .row.selected .icon-btn:hover { background: rgba(255, 255, 255, .18); color: #fff; }
 
     .exp-fmt { gap: 6px; margin: 8px 0 10px; }
     .exp-card { padding: 8px 8px; }
@@ -638,7 +662,6 @@
 
   @media (max-width: 380px) {
     #toolbar button { padding: 8px 9px; font-size: 12px; }
-    .row input { width: 74px; }
   }
 </style>
 </head>
@@ -892,6 +915,9 @@ function status(msg) {
 function fontStack(key) {
   return (FONTS[key] || FONTS.yahu).stack;
 }
+function tagTextWidth(text) {
+  return Math.max(2.6, String(text || '').length * 1.06 + 0.9) + 'em';
+}
 
 /* ============ 撤销 / 重做 ============ */
 function snapshot() {
@@ -966,9 +992,9 @@ function loadImageUrl(url, name) {
 function layout() {
   if (!state.img) return;
   const wrap = $('#stageWrap');
-  const pad = 28;
-  const availW = Math.max(wrap.clientWidth - pad * 2, 40);
-  const availH = Math.max(wrap.clientHeight - pad * 2, 40);
+  const cs = getComputedStyle(wrap);
+  const availW = Math.max(wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 40);
+  const availH = Math.max(wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), 40);
   const scale = Math.min(availW / state.naturalW, availH / state.naturalH);
   $('#stage').style.width = Math.round(state.naturalW * scale) + 'px';
   $('#stage').style.height = Math.round(state.naturalH * scale) + 'px';
@@ -1150,6 +1176,7 @@ function syncList() {
     if (dotEl) dotEl.style.background = label.color;
     const input = li.querySelector('input');
     if (input && document.activeElement !== input) input.value = label.text;
+    if (input) input.style.width = tagTextWidth(label.text);
     li.classList.toggle('selected', label.id === state.selectedId);
   });
 
@@ -1178,6 +1205,9 @@ function createListRow(id) {
 
   const input = document.createElement('input');
   input.title = '修改姓名';
+  input.addEventListener('input', () => {
+    input.style.width = tagTextWidth(input.value);
+  });
   input.addEventListener('change', () => {
     const label = getLabel(li.dataset.id);
     if (!label) return;
